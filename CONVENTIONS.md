@@ -34,7 +34,7 @@ Each snapshot folder has a `manifest.csv` with one row per file:
 
 ## 4. Interfaces
 
-- Each data source is a class with `load(start, end)` that returns a DataFrame with the columns above. Price sources also take `symbols`, a list of NSE symbols.
+- Each data source is a class with a `load` method that returns a DataFrame with the columns above: `load(start, end)` for news, and `load(start, end, *, symbols)` for prices, where `symbols` is a required list of NSE symbols passed by name, e.g. `load(start, end, symbols=["RELIANCE", "TCS"])`.
 - `start` and `end` are `datetime.date` values, and both days are included.
 - Loaders read snapshots only. Downloaders are the only code that calls live websites or APIs, and each one writes a snapshot and its manifest.
 
