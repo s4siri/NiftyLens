@@ -1,0 +1,20 @@
+name: tests
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.2
+      - name: Install the project and dev tools from the lockfile
+        run: uv sync --locked
+      - name: Run the tests
+        run: uv run pytest -v
