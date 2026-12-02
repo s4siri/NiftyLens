@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# NiftyLens: downloaded data and snapshots stay out of this public repo
+/data/
+*.parquet
+# NiftyLens: secrets. .env is ignored above; this also catches .env.local and similar
+.env.*
+!.env.example
+# macOS Finder metadata
+.DS_Store
