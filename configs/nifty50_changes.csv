@@ -1,0 +1,51 @@
+effective_date,out_company,out_symbol,in_company,in_symbol,reason,source_url,checked,notes
+2015-03-27,DLF Ltd.,DLF,Idea Cellular Ltd.,IDEA,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs20022015.pdf,Yes,
+2015-03-27,Jindal Steel & Power Ltd.,JINDALSTEL,Yes Bank Ltd.,YESBANK,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs20022015.pdf,Yes,Jindal Steel & Power renamed Jindal Steel Ltd. in 2025; symbol unchanged.
+2015-05-29,IDFC Ltd.,IDFC,Bosch Ltd.,BOSCHLTD,Ad hoc change; release gives no reason,https://niftyindices.com/Press_Release/ind_prs29042015.pdf,Yes,IDFC later merged into IDFC First Bank (effective 1 Oct 2024); no longer trades.
+2015-09-28,NMDC Ltd.,NMDC,Adani Ports and Special Economic Zone Ltd.,ADANIPORTS,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs12082015.pdf,Yes,
+2016-04-01,Cairn India Ltd.,CAIRN,Aurobindo Pharma Ltd.,AUROPHARMA,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs22022016_2.pdf,Yes,Cairn India merged into Vedanta in 2017; no longer trades.
+2016-04-01,Punjab National Bank,PNB,Bharti Infratel Ltd.,INFRATEL,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs22022016_2.pdf,Yes,Bharti Infratel later renamed Indus Towers (INDUSTOWER).
+2016-04-01,Vedanta Ltd.,VEDL,Eicher Motors Ltd.,EICHERMOT,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs22022016_2.pdf,Yes,
+2016-04-01,,,Tata Motors Ltd. (DVR),TATAMTRDVR,Second share class added; no stock removed,https://niftyindices.com/Press_Release/ind_prs22022016_2.pdf,Yes,Index has 51 securities (50 companies) until 2017-09-29. Same release confirms the other 2016-04-01 changes.
+2016-09-30,,,,,Semi-annual review: no Nifty 50 changes,https://niftyindices.com/Press_Release/ind_prs12082016.pdf,Yes,The September 2016 review changed other indices only.
+2017-03-31,Bharat Heavy Electricals Ltd.,BHEL,Indiabulls Housing Finance Ltd.,IBULHSGFIN,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs16022017.pdf,Yes,Indiabulls Housing Finance renamed Sammaan Capital (SAMMAANCAP) from 2024-07-26.
+2017-03-31,Idea Cellular Ltd.,IDEA,Indian Oil Corporation Ltd.,IOC,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs16022017.pdf,Yes,Idea Cellular is now Vodafone Idea; symbol still IDEA.
+2017-05-26,Grasim Industries Ltd.,GRASIM,Vedanta Ltd.,VEDL,Schemes of arrangement at Grasim,https://niftyindices.com/Press_Release/ind_prs27042017.pdf,Yes,Aditya Birla Nuvo merging into Grasim and its financial services business demerged. Grasim rejoins on 2018-04-02.
+2017-09-29,ACC Ltd.,ACC,Bajaj Finance Ltd.,BAJFINANCE,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs28082017.pdf,Yes,
+2017-09-29,Bank of Baroda,BANKBARODA,Hindustan Petroleum Corporation Ltd.,HINDPETRO,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs28082017.pdf,Yes,
+2017-09-29,Tata Power Co. Ltd.,TATAPOWER,UPL Ltd.,UPL,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs28082017.pdf,Yes,
+2017-09-29,Tata Motors Ltd DVR,TATAMTRDVR,,,Second share class removed; no replacement,https://niftyindices.com/Press_Release/ind_prs28082017.pdf,Yes,Index back to 50. Same release confirms the other 2017-09-29 changes.
+2018-04-02,Ambuja Cements Ltd.,AMBUJACEM,Bajaj Finserv Ltd.,BAJAJFINSV,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs21022018.pdf,Yes,
+2018-04-02,Aurobindo Pharma Ltd.,AUROPHARMA,Grasim Industries Ltd.,GRASIM,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs21022018.pdf,Yes,
+2018-04-02,Bosch Ltd.,BOSCHLTD,Titan Company Ltd.,TITAN,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs21022018.pdf,Yes,
+2018-09-28,Lupin Ltd.,LUPIN,JSW Steel Ltd.,JSWSTEEL,Semi-annual review,https://www.niftyindices.com/Press_Release/ind_prs28082018.pdf,Yes,
+2019-03-29,Hindustan Petroleum Corporation Ltd.,HINDPETRO,Britannia Industries Ltd.,BRITANNIA,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs25022019.pdf,Yes,
+2019-09-27,Indiabulls Housing Finance Ltd.,IBULHSGFIN,Nestle India Ltd.,NESTLEIND,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs28082019.pdf,Yes,
+2020-03-19,Yes Bank Ltd.,YESBANK,Shree Cement Ltd.,SHREECEM,Yes Bank reconstruction; removal brought forward,https://niftyindices.com/Press_Release/ind_prs16032020.pdf,Yes,First set for 2020-03-27 by the 18 Feb 2020 release; the 16 Mar 2020 release moved it to 2020-03-19.
+2020-07-31,Vedanta Ltd.,VEDL,HDFC Life Insurance Company Ltd.,HDFCLIFE,Vedanta's proposed delisting,https://niftyindices.com/Press_Release/ind_prs02072020_1.pdf,Yes,
+2020-09-25,Zee Entertainment Enterprises Ltd.,ZEEL,SBI Life Insurance Company Ltd.,SBILIFE,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs20082020.pdf,Yes,
+2020-09-25,Bharti Infratel Ltd.,INFRATEL,Divi's Laboratories Ltd.,DIVISLAB,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs20082020.pdf,Yes,Renamed to Indus Towers; symbol changed from INFRATEL to INDUSTOWER on 18 December 2020.
+2021-03-31,GAIL (India) Ltd.,GAIL,Tata Consumer Products Ltd.,TATACONSUM,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs23022021.pdf,Yes,
+2021-09-30,,,,,Semi-annual review: no Nifty 50 changes,https://niftyindices.com/Press_Release/ind_prs23082021.pdf,Yes,NSE's PDF is a scanned image; Business Standard (24 Aug 2021) and TradingQnA report only Nifty Next 50 and other index changes for this review.
+2022-03-31,Indian Oil Corporation Ltd.,IOC,Apollo Hospitals Enterprise Ltd.,APOLLOHOSP,Semi-annual review,https://www.niftyindices.com/Press_Release/ind_prs24022022_1.pdf,Yes,
+2022-09-30,Shree Cement Ltd.,SHREECEM,Adani Enterprises Ltd.,ADANIENT,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs01092022.pdf,Yes,
+2023-03-31,,,,,Semi-annual review: no Nifty 50 changes,https://niftyindices.com/Press_Release/ind_prs17022023_1.pdf,Yes,Release says: No changes are being made in Nifty 50 and Nifty50 Equal Weight indices.
+2023-07-13,Housing Development Finance Corporation Ltd.,HDFC,LTIMindtree Ltd.,LTIM,HDFC merged into HDFC Bank,https://www.niftyindices.com/Press_Release/ind_prs04072023.pdf,Yes,HDFC no longer trades. LTIMindtree already traded as LTIM when it joined.
+2023-07-20,,,Reliance Strategic Investments Ltd. (renamed Jio Financial Services Ltd.),JIOFIN,Demerger from Reliance; temporary,https://www.niftyindices.com/Press_Release/ind_prs17072023.pdf,Yes,"Added before listing; release gives no symbol, JIOFIN is from the 5 Sep 2023 release. Temporary 51st member."
+2023-09-07,Jio Financial Services Ltd.,JIOFIN,,,Temporary demerger inclusion ended; no replacement,https://www.niftyindices.com/Press_Release/ind_prs05092023.pdf,Yes,Joins again permanently on 2025-03-28.
+2023-09-29,,,,,Semi-annual review: no Nifty 50 changes,https://www.niftyindices.com/Press_Release/ind_prs17082023.pdf,Yes,Release says: No changes are being made in Nifty 50 and Nifty50 Equal Weight indices.
+2024-03-28,UPL Ltd.,UPL,Shriram Finance Ltd.,SHRIRAMFIN,Semi-annual review,https://www.niftyindices.com/Press_Release/ind_prs28022024.pdf,Yes,
+2024-09-30,Divi's Laboratories Ltd.,DIVISLAB,Bharat Electronics Ltd.,BEL,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs23082024.pdf,Yes,
+2024-09-30,LTIMindtree Ltd.,LTIM,Trent Ltd.,TRENT,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs23082024.pdf,Yes,
+2025-01-06,,,ITC Hotels Ltd.,ITCHOTELS,Demerger from ITC; temporary,https://nsearchives.nseindia.com/web/sites/default/files/2024-12/ind_prs30122024.pdf,Yes,Added before listing with dummy symbol DUMMYITC; listed as ITCHOTELS. Temporary 51st member.
+2025-02-10,ITC Hotels Ltd.,ITCHOTELS,,,Temporary demerger inclusion ended; no replacement,https://nsearchives.nseindia.com/web/sites/default/files/2025-02/ind_prs06022025_1.pdf,Yes,
+2025-03-28,Bharat Petroleum Corporation Ltd.,BPCL,Jio Financial Services Ltd.,JIOFIN,Semi-annual review,https://nsearchives.nseindia.com/web/sites/default/files/2025-02/ind_prs21022025.pdf,Yes,
+2025-03-28,Britannia Industries Ltd.,BRITANNIA,Zomato Ltd. (now Eternal Ltd.),ETERNAL,Semi-annual review,https://nsearchives.nseindia.com/web/sites/default/files/2025-02/ind_prs21022025.pdf,Yes,"The release lists Zomato Ltd. (ZOMATO); renamed Eternal Ltd., symbol ETERNAL from 2025-04-09."
+2025-09-30,Hero MotoCorp Ltd.,HEROMOTOCO,InterGlobe Aviation Ltd.,INDIGO,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs22082025.pdf,Yes,
+2025-09-30,IndusInd Bank Ltd.,INDUSINDBK,Max Healthcare Institute Ltd.,MAXHEALTH,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs22082025.pdf,Yes,
+2025-10-14,,,TML Commercial Vehicles Ltd.,TMCV,Demerger from Tata Motors; temporary,https://www.niftyindices.com/Press_Release/ind_prs07102025.pdf,Yes,"Added before listing with dummy symbol DUMMYTATAM; listed as TMCV, later renamed Tata Motors Ltd. Temporary 51st member."
+2025-11-17,Tata Motors Ltd. (formerly TML Commercial Vehicles Ltd.),TMCV,,,Temporary demerger inclusion ended; no replacement,https://niftyindices.com/Press_Release/ind_prs13112025.pdf,Yes,
+2025-12-05,,,Kwality Wall's (India) Ltd.,KWIL,Demerger from Hindustan Unilever; temporary,https://niftyindices.com/Press_Release/ind_prs28112025.pdf,Yes,Added before listing with dummy symbol DUMMYHDLVR; listed as KWIL. Temporary 51st member.
+2026-02-24,Kwality Wall's (India) Ltd.,KWIL,,,Temporary demerger inclusion ended; no replacement,https://www.niftyindices.com/Press_Release/ind_prs20022026_1.pdf,Yes,
+2026-03-30,,,,,Semi-annual review: no Nifty 50 changes,https://niftyindices.com/Press_Release/ind_prs23022026.pdf,Yes,"March 2026 review left the Nifty 50 unchanged. Releases of 12 Mar, 17 Jul and 15 Sep 2026 also make no Nifty 50 changes."
+2026-09-30,Wipro Ltd.,WIPRO,BSE Ltd.,BSE,Semi-annual review,https://niftyindices.com/Press_Release/ind_prs10082026.pdf,Yes,"Confirmed by NSE Indices press release dated 2026-08-10: Wipro out, BSE in, effective 2026-09-30."
