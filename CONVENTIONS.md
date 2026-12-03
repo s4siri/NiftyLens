@@ -27,7 +27,7 @@ Each snapshot folder has a `manifest.csv` with one row per file:
 - Missing values are NA, never empty strings or 0.
 - Stocks: a `symbol` column with the company's latest NSE symbol (its last one if it no longer trades). `configs/nifty50_membership.csv` maps older symbols to it.
 - Prices: `date, symbol, open, high, low, close, volume`. Snapshots keep prices exactly as downloaded; adjusted prices go in `data/processed/` with the same columns.
-- Angel One may have no candles for stocks that no longer trade, such as HDFC Ltd. Their prices come from `nse_bhavcopy`.
+- Prices come from nse_bhavcopy (via jugaad-data). Angel One needs a static IP for new API keys, so angelone is added later if a data-only key becomes available.
 - News: `date, headline, source, category`, where `source` is a source id. A `publisher` column can name the outlet.
 - Required columns come first; extra columns such as `url` may follow.
 - Rows are sorted by `date` (then `symbol`, if present), with a plain 0 to n-1 index.
