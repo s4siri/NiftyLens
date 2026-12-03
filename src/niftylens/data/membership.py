@@ -1,10 +1,26 @@
-"""Build Nifty 50 membership periods from the change log."""
+"""Build Nifty 50 membership periods from the change log.
+
+Reads three hand-made files in configs/:
+  nifty50_start.csv    the 50 members on 1 Jan 2015
+  nifty50_changes.csv  each change since then: a stock leaving and/or one joining per row
+                       (both blank for a review that changed nothing)
+  symbol_changes.csv   renamed stocks: old symbol -> current symbol
+
+Writes configs/nifty50_membership.csv, one row per membership period:
+  symbol, company, entry_date, exit_date
+A blank entry_date means the stock was already a member on 1 Jan 2015.
+A blank exit_date means it is still a member.
+
+Rebuild the file with:  uv run python -m niftylens.data.membership
+"""
 
 from pathlib import Path
 
 import pandas as pd
 
-CONFIGS = Path(__file__).resolve().parents[3] / "configs" #to find your CSV files regardless of which folder you run the command from.
+# This file is in src/niftylens/data/, so the repo root is three folders up.
+# That finds configs/ whichever folder you run the command from.
+CONFIGS = Path(__file__).resolve().parents[3] / "configs"
 START_FILE = "nifty50_start.csv"
 CHANGES_FILE = "nifty50_changes.csv"
 RENAMES_FILE = "symbol_changes.csv"
@@ -18,7 +34,12 @@ def read_start(path: Path) -> pd.DataFrame:
 
 
 def read_changes(path: Path) -> pd.DataFrame:
-    """Return the change log with effective_date as real dates, oldest first."""
+    """Return the change log with effective_date as real dates, oldest first.
+
+    Empty cells stay as "" (not NaN), and rows with the same date keep their
+    order from the file. Raise ValueError, naming the file's line numbers, if
+    any effective_date is blank.
+    """
     changes = pd.read_csv(path, dtype=str, keep_default_na=False)
     changes["effective_date"] = pd.to_datetime(changes["effective_date"], format="%Y-%m-%d")
     missing = changes["effective_date"].isna()
@@ -35,7 +56,14 @@ def read_renames(path: Path) -> dict[str, str]:
 
 
 def build_periods(start: pd.DataFrame, changes: pd.DataFrame) -> pd.DataFrame:
-    """Walk forward through the changes; return one row per membership period."""
+    """Walk forward through the changes; return one row per membership period.
+
+    changes must be oldest first, as read_changes returns it. Columns are
+    COLUMNS. entry_date is NaT for stocks already in the index on 1 Jan 2015,
+    and exit_date is NaT for stocks still in it. Raise ValueError if the start
+    list has a symbol twice, or if a stock leaves while not a member or joins
+    while already a member.
+    """
     open_periods: dict[str, tuple[str, pd.Timestamp]] = {}
     for row in start.itertuples(index=False):
         if row.symbol in open_periods:
