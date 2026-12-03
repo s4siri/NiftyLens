@@ -66,7 +66,7 @@ def manifest_row(path: Path, df: pd.DataFrame, notes: str = "") -> dict:
 def download(symbols: list[str], start: date, end: date) -> None:
     """Fetch, clean and save each symbol, then write manifest.csv."""
     folder = SNAPSHOT_ROOT / date.today().isoformat()
-    folder.mkdir(parent=True, exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
     rows = []
     for symbol in symbols:
         try: 
