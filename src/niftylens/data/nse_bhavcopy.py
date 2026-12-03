@@ -68,12 +68,17 @@ def download(symbols: list[str], start: date, end: date) -> None:
     folder = SNAPSHOT_ROOT / date.today().isoformat()
     folder.mkdir(parents=True, exist_ok=True)
     rows = []
+
     for symbol in symbols:
+        path = folder / f"{symbol}.parquet"
+        if path.exists():
+            rows.append(manifest_row(path, pd.read_parquet(path)))
+            continue
         try: 
             df = fetch(symbol, start, end)
             df = clean(df, symbol)
             rows.append(manifest_row(save_snapshot(df, symbol, folder), df))
         except Exception as e:    # noqa: BLE001 - one failing stock must not stop the batch
             print(f"FAILED {symbol}: {e}")
-        time.sleep(1)  # be polite to NSE
+        time.sleep(3)  # be polite to NSE
     pd.DataFrame(rows).to_csv(folder / "manifest.csv", index=False)
