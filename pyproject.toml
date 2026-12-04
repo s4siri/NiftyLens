@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "jugaad-data>=0.37.4",
+    "feedparser>=6.0.14",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
 ]

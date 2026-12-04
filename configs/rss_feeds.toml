@@ -1,0 +1,50 @@
+# Feeds read by the RSS collector (src/niftylens/data/rss.py).
+# All returned HTTP 200 with this User-Agent when checked on 2026-12-03.
+# Business Standard is left out: it refuses non-browser requests (HTTP 403).
+
+user_agent = "NiftyLens/0.1 (+https://github.com/s4siri/NiftyLens)"
+timeout_seconds = 30
+
+[[feeds]]
+name = "et_markets"
+publisher = "The Economic Times"
+category = "markets"
+url = "https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms"
+
+[[feeds]]
+name = "et_stocks"
+publisher = "The Economic Times"
+category = "stocks"
+url = "https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms"
+
+[[feeds]]
+name = "et_companies"
+publisher = "The Economic Times"
+category = "companies"
+url = "https://economictimes.indiatimes.com/news/company/rssfeeds/2143429.cms"
+
+[[feeds]]
+name = "toi_business"
+publisher = "The Times of India"
+category = "business"
+url = "https://timesofindia.indiatimes.com/rssfeeds/1898055.cms"
+
+[[feeds]]
+name = "mint_markets"
+publisher = "Mint"
+category = "markets"
+url = "https://www.livemint.com/rss/markets"
+
+[[feeds]]
+name = "mint_companies"
+publisher = "Mint"
+category = "companies"
+url = "https://www.livemint.com/rss/companies"
+
+# An aggregator of several outlets (The Hindu, ET, Business Standard,
+# NDTV Profit). It has no publisher field; the outlet is in each link.
+[[feeds]]
+name = "zerodha_pulse"
+publisher = "Zerodha Pulse"
+category = "mixed"
+url = "https://pulse.zerodha.com/feed.xml"
