@@ -1,0 +1,9 @@
+# How the headlines for hand-labelling are chosen (src/niftylens/sentiment/sampling.py).
+
+[infinews_sample]
+start = 2025-02-07
+end = 2025-08-21
+size = 300
+per_company_cap = 12
+seed = 20251207
+output = "labels/infinews_sample.csv"
