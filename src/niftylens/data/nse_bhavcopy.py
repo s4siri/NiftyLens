@@ -7,10 +7,11 @@ import pandas as pd
 from jugaad_data.nse import bhavcopy_save
 
 SOURCE = "nse_bhavcopy"
-SNAPSHOT_ROOT = Path("data/snapshots") / SOURCE
-CACHE_DIR = Path("data/cache/bhavcopy")
-SYMBOL_CHANGES = Path("configs/symbol_changes.csv")
-PAUSE_SECONDS = 1
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SNAPSHOT_ROOT = REPO_ROOT / "data" / "snapshots" / SOURCE
+CACHE_DIR = REPO_ROOT / "data" / "cache" / "bhavcopy"
+SYMBOL_CHANGES = REPO_ROOT / "configs" / "symbol_changes.csv"
+PAUSE_SECONDS = 2
 COLUMNS = ["date", "symbol", "open", "high", "low", "close", "volume"]
 
 # NSE changed the bhavcopy format in July 2024, so map both to our names.
@@ -34,6 +35,66 @@ NEW_FORMAT = {
     "ClsPric": "close",
     "TtlTradgVol": "volume",
 }
+
+
+def fetch(symbol: str, start: date, end: date) -> pd.DataFrame:
+    """Download raw daily prices for one symbol from NSE."""
+
+    df = stock_df(symbol=symbol, from_date=start, to_date=end, series="EQ")
+    return df
+
+
+def clean(raw: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    """Turn jugaad-data's table into our standard price columns."""
+
+    df = raw.rename(
+        columns={
+            "DATE": "date",
+            "SYMBOL": "symbol",
+            "OPEN": "open",
+            "HIGH": "high",
+            "LOW": "low",
+            "CLOSE": "close",
+            "VOLUME": "volume",
+        }
+    )
+    
+    df = df[["date", "symbol", "open", "high", "low", "close", "volume"]].copy()
+    df["date"] = (
+        pd.to_datetime(df["date"]) + pd.Timedelta(hours=5, minutes=30)
+    ).dt.normalize()
+    df["symbol"] = symbol
+
+    df = df.sort_values(by="date")
+    df = df.reset_index(drop=True)
+
+    return df
+
+
+def save_snapshot(df: pd.DataFrame, symbol: str, folder: Path) -> Path:
+    """Save one symbol's prices as Parquet. Never overwrite."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{symbol}.parquet"
+    if path.is_file():
+        raise FileExistsError(f"The file '{path}' already exists.")
+
+    df.to_parquet(path, index=False)
+    return path
+
+
+def manifest_row(path: Path, df: pd.DataFrame, notes: str = "") -> dict:
+    """One manifest row describing a saved file."""
+    D = {}
+    D["file"] = path.name
+    D["source"] = SOURCE
+    D["url_or_api"] = "jugaad_data.nse.stock_df"
+    D["download_date"] = date.today()
+    D["rows"] = len(df)
+    D["start_date"] = df["date"].min()
+    D["end_date"] = df["date"].max()
+    D["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    D["notes"] = notes
+    return D
 
 
 def fetch_day(day: date, cache: Path) -> pd.DataFrame | None:
@@ -64,7 +125,11 @@ def clean_day(raw: pd.DataFrame) -> pd.DataFrame:
     df["series"] = df["series"].astype(str).str.strip()
     df = df[df["series"] == "EQ"].copy()
     df["symbol"] = df["symbol"].astype(str).str.strip()
-    df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format=date_format)
+    try:
+        df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format=date_format)
+    except ValueError:
+        date_format = "%d-%b-%y"
+        df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format=date_format)
     return df[COLUMNS].reset_index(drop=True)
 
 
@@ -100,8 +165,10 @@ def download(
         df = rename_symbols(clean_day(raw), changes)
         frames.append(df[df["symbol"].isin(wanted)])
         if not was_cached:
+            print(f"{day} done")
             time.sleep(PAUSE_SECONDS)
-        print(f"{day} done")
+        else:
+            print(f"{day} already there")
 
     prices = pd.concat(frames, ignore_index=True)
     folder = SNAPSHOT_ROOT / date.today().isoformat()
@@ -118,5 +185,5 @@ def download(
     pd.DataFrame(rows).to_csv(folder / "manifest.csv", index=False)
 
     (folder / "no_file_days.txt").write_text("\n".join(map(str, no_file)))
-    print(f"Saved {len(rows)} stocks. Weekdays with no file: {len(no_file)}")
+    print(f"Saved {len(rows)} stocks at path {folder}. Weekdays with no file: {len(no_file)}")
     print("Not found at all:", sorted(wanted - set(prices["symbol"])))
