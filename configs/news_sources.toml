@@ -15,5 +15,5 @@ record = "https://www.kaggle.com/datasets/ankurzing/aspect-based-sentiment-analy
 file = "SEntFiN-v1.1.csv"
 sha256 = "894128389a4287e03478795635ee7865ab85da386b2d42302c4d066767b4d425"
 version = "1.1 (14,409 entity labels; the paper reports 14,404 for 1.0)"
-licence = "see the Kaggle page"
+licence = "CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)"
 download = "manual: Kaggle needs a login. Download the zip and unzip it into data/cache/sentfin/"
