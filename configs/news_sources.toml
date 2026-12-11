@@ -9,3 +9,11 @@ file = "IN-FINews Dataset.csv"
 sha256 = "fa38c44557e7e7964ffc0c724dc5e2447c5f6ecca9ae2a23426f280da5e30535"
 publisher = "Moneycontrol"
 licence = "CC BY 4.0"
+
+[sentfin]
+record = "https://www.kaggle.com/datasets/ankurzing/aspect-based-sentiment-analysis-for-financial-news"
+file = "SEntFiN-v1.1.csv"
+sha256 = "894128389a4287e03478795635ee7865ab85da386b2d42302c4d066767b4d425"
+version = "1.1 (14,409 entity labels; the paper reports 14,404 for 1.0)"
+licence = "see the Kaggle page"
+download = "manual: Kaggle needs a login. Download the zip and unzip it into data/cache/sentfin/"
