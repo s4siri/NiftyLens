@@ -1,10 +1,12 @@
 import hashlib
 import time
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
 from jugaad_data.nse import bhavcopy_save
+
+from niftylens.data.base import DataSource
 
 SOURCE = "nse_bhavcopy"
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -37,40 +39,6 @@ NEW_FORMAT = {
 }
 
 
-def fetch(symbol: str, start: date, end: date) -> pd.DataFrame:
-    """Download raw daily prices for one symbol from NSE."""
-
-    df = stock_df(symbol=symbol, from_date=start, to_date=end, series="EQ")
-    return df
-
-
-def clean(raw: pd.DataFrame, symbol: str) -> pd.DataFrame:
-    """Turn jugaad-data's table into our standard price columns."""
-
-    df = raw.rename(
-        columns={
-            "DATE": "date",
-            "SYMBOL": "symbol",
-            "OPEN": "open",
-            "HIGH": "high",
-            "LOW": "low",
-            "CLOSE": "close",
-            "VOLUME": "volume",
-        }
-    )
-    
-    df = df[["date", "symbol", "open", "high", "low", "close", "volume"]].copy()
-    df["date"] = (
-        pd.to_datetime(df["date"]) + pd.Timedelta(hours=5, minutes=30)
-    ).dt.normalize()
-    df["symbol"] = symbol
-
-    df = df.sort_values(by="date")
-    df = df.reset_index(drop=True)
-
-    return df
-
-
 def save_snapshot(df: pd.DataFrame, symbol: str, folder: Path) -> Path:
     """Save one symbol's prices as Parquet. Never overwrite."""
     folder.mkdir(parents=True, exist_ok=True)
@@ -87,7 +55,7 @@ def manifest_row(path: Path, df: pd.DataFrame, notes: str = "") -> dict:
     D = {}
     D["file"] = path.name
     D["source"] = SOURCE
-    D["url_or_api"] = "jugaad_data.nse.stock_df"
+    D["url_or_api"] = "jugaad_data.nse.bhavcopy_save"
     D["download_date"] = date.today()
     D["rows"] = len(df)
     D["start_date"] = df["date"].min()
@@ -126,10 +94,14 @@ def clean_day(raw: pd.DataFrame) -> pd.DataFrame:
     df = df[df["series"] == "EQ"].copy()
     df["symbol"] = df["symbol"].astype(str).str.strip()
     try:
-        df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format=date_format)
+        df["date"] = pd.to_datetime(
+            df["date"].astype(str).str.strip(), format=date_format
+        )
     except ValueError:
         date_format = "%d-%b-%y"
-        df["date"] = pd.to_datetime(df["date"].astype(str).str.strip(), format=date_format)
+        df["date"] = pd.to_datetime(
+            df["date"].astype(str).str.strip(), format=date_format
+        )
     return df[COLUMNS].reset_index(drop=True)
 
 
@@ -144,6 +116,23 @@ def rename_symbols(df: pd.DataFrame, changes: dict[str, str]) -> pd.DataFrame:
     df = df.copy()
     df["symbol"] = df["symbol"].replace(changes)
     return df
+
+
+def newest_folder() -> Path | None:
+    """Return the newest dated snapshot folder (YYYY-MM-DD), or None if there is none."""
+    max_date = datetime.strptime("0001-01-01", "%Y-%m-%d").date()
+    for child in SNAPSHOT_ROOT.iterdir():
+        if child.is_dir():
+            try:
+                temp_date = datetime.strptime(child.name, "%Y-%m-%d").date()
+                max_date = max(max_date, temp_date)
+            except ValueError:
+                continue
+    if max_date == datetime.strptime("0001-01-01", "%Y-%m-%d").date():
+        print("snapshots empty")
+        return None
+    folder = SNAPSHOT_ROOT / max_date.isoformat()
+    return folder
 
 
 def download(
@@ -185,5 +174,51 @@ def download(
     pd.DataFrame(rows).to_csv(folder / "manifest.csv", index=False)
 
     (folder / "no_file_days.txt").write_text("\n".join(map(str, no_file)))
-    print(f"Saved {len(rows)} stocks at path {folder}. Weekdays with no file: {len(no_file)}")
+    print(
+        f"Saved {len(rows)} stocks at path {folder}. Weekdays with no file: {len(no_file)}"
+    )
     print("Not found at all:", sorted(wanted - set(prices["symbol"])))
+
+
+class NseBhavcopySource(DataSource):
+    """Daily NSE prices read from an nse_bhavcopy snapshot folder.
+
+    Uses the newest snapshot unless a specific folder is given.
+    """
+
+    def __init__(self, folder: Path | str | None = None):
+        if folder is None:
+            self.folder = newest_folder()
+            if self.folder is None:
+                raise FileNotFoundError("No Snapshots Found")
+        else:
+            self.folder = Path(folder)
+
+    def load(self, start: date, end: date, *, symbols: list[str]) -> pd.DataFrame:
+        """Prices for the given symbols from start to end, both days included,
+        sorted by date then symbol. Raises FileNotFoundError for a missing symbol."""
+
+        df_sym = pd.read_csv(self.folder / "manifest.csv")
+
+        dfs = []
+        start_ts = pd.Timestamp(start)
+        end_ts = pd.Timestamp(end)
+
+        for symbol in symbols:
+            matches = df_sym[df_sym["file"] == f"{symbol}.parquet"]
+            path = self.folder / f"{symbol}.parquet"
+            if not matches.empty and len(matches) == 1:
+                temp = pd.read_parquet(path)
+                temp = temp[temp["date"].between(start_ts, end_ts)]
+                dfs.append(temp)
+            else:
+                raise FileNotFoundError(
+                    f"stock data file {symbol}.parquet does not exist."
+                )
+        if not dfs:
+            return pd.DataFrame(columns=COLUMNS)
+        required_df = pd.concat(dfs, ignore_index=True)
+
+        return required_df.sort_values(
+            by=["date", "symbol"], ascending=[True, True]
+        ).reset_index(drop=True)
