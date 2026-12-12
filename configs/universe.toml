@@ -1,0 +1,5 @@
+# First day of the news study and of our membership history
+start_date = 2015-01-01
+
+# Not decided yet: how many stocks (about 30) and how to choose them
+# from the 50. That needs price data, so it comes in a later PR.
