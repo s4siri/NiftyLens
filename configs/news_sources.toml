@@ -9,3 +9,12 @@ file = "IN-FINews Dataset.csv"
 sha256 = "fa38c44557e7e7964ffc0c724dc5e2447c5f6ecca9ae2a23426f280da5e30535"
 publisher = "Moneycontrol"
 licence = "CC BY 4.0"
+
+[toi]
+record = "https://doi.org/10.7910/DVN/DPQMQH"
+file = "india-news-headlines.csv"
+sha256 = "19a2d6f6ab442bce37a699945332e998b3ded03d449374fef2960ef9696a435a"
+version = "3,650,970 headlines, 2001-01-02 to 2022-03-31"
+publisher = "The Times of India"
+licence = "CC0 1.0 (public domain)"
+download = "manual: open the record in a browser (Harvard Dataverse) and download the original CSV into data/cache/toi/"
