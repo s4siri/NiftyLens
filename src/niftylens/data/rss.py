@@ -17,7 +17,7 @@ Run once with:  uv run python -m niftylens.data.rss
 import csv
 import tomllib
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -46,6 +46,7 @@ def load_config(path: Path) -> dict:
     with open(path, "rb") as f:
         return tomllib.load(f)
 
+
 def fetch(url: str, user_agent: str, timeout: float) -> bytes:
     """Download one feed and return its raw bytes.
 
@@ -56,6 +57,7 @@ def fetch(url: str, user_agent: str, timeout: float) -> bytes:
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
 
+
 def to_ist(parsed_time) -> datetime | None:
     """Turn feedparser's UTC time (a time.struct_time) into an IST datetime.
 
@@ -63,7 +65,8 @@ def to_ist(parsed_time) -> datetime | None:
     """
     if parsed_time is None:
         return None
-    return datetime(*parsed_time[:6], tzinfo=timezone.utc).astimezone(IST)
+    return datetime(*parsed_time[:6], tzinfo=UTC).astimezone(IST)
+
 
 def parse_feed(content: bytes, feed: dict, fetched_at: datetime) -> list[dict]:
     """Parse raw RSS XML bytes into normalized headline dicts."""
@@ -89,7 +92,7 @@ def parse_feed(content: bytes, feed: dict, fetched_at: datetime) -> list[dict]:
             }
         )
     return rows
-    
+
 
 def read_seen_urls(rss_dir: Path) -> set[str]:
     """Collect every URL already saved across all daily headlines.csv files."""
@@ -126,7 +129,7 @@ def collect(config: dict, rss_dir: Path, now: datetime, fetch=fetch) -> str:
         name = feed["name"]
         try:
             content = fetch(feed["url"], user_agent, timeout)
-        except Exception as error:
+        except Exception as error:  # noqa: BLE001 - one failing feed must not stop the others
             parts.append(f"{name} FAILED ({error})")
             continue
 
