@@ -9,6 +9,8 @@ dependencies = [
     "feedparser>=6.0.14",
     "pandas>=3.1.2",
     "pyarrow>=26.0.1",
+    "scikit-learn>=1.10.0",
+    "requests>=2.34.2",
 ]
 
 [build-system]
