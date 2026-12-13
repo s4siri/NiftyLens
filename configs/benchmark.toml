@@ -1,0 +1,11 @@
+# Benchmark and risk-free rate settings.
+
+[benchmark]
+index_name = "NIFTY 50"      # Total Return Index is fetched from niftyindices.com
+
+[risk_free]
+# Used only if no RBI T-bill snapshot exists (data/snapshots/rbi/).
+# PLACEHOLDER: replace with the average 91-day T-bill yield over the test period,
+# taken from RBI data, and state the value and source in the report.
+fixed_annual_rate = 0.06
+trading_days_per_year = 252
