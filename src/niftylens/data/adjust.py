@@ -7,7 +7,12 @@ For an action with ex-date e, every day before e is multiplied by:
 So a buy-and-hold return computed from adjusted closes includes dividends,
 matching the Nifty 50 Total Return Index.
 
-Not adjusted (logged as "other"): rights issues, demergers, buybacks. Large
+  demerger      : the text gives no ratio, so the factor is ESTIMATED as
+                  ex-date open / previous close (the drop is taken to be the
+                  value of the shares handed out). Logged as estimated; replace
+                  with the company's official cost-split ratio if precision matters.
+
+Not adjusted (logged as "other"): rights issues, buybacks, AGMs. Large
 unexplained price jumps are reported by find_jumps() so they can be checked.
 
 Output: data/processed/nse_bhavcopy_adjusted/<SYMBOL>.parquet + manifest.csv,
@@ -40,6 +45,7 @@ def adjustment_factors(
     """
     dates = prices["date"].to_numpy()
     closes = prices["close"].to_numpy(dtype=float)
+    opens = prices["open"].to_numpy(dtype=float)
     price_factor = np.ones(len(prices))
     volume_factor = np.ones(len(prices))
     log = []
@@ -48,7 +54,7 @@ def adjustment_factors(
         before = dates < np.datetime64(act.ex_date)
         if not before.any() or act.ex_date > prices["date"].max():
             continue  # action outside the price history: no day on both sides
-        if act.action in ("split", "bonus"):
+        if act.action in ("split", "bonus", "split+bonus"):
             ratio = float(act.share_ratio)
             price_factor[before] /= ratio
             volume_factor[before] *= ratio
@@ -68,6 +74,30 @@ def adjustment_factors(
                 continue
             factor = 1 - div / prev_close
             price_factor[before] *= factor
+        elif act.action == "demerger":
+            after = np.flatnonzero(~before)
+            prev_close, ex_open = closes[before][-1], opens[after[0]]
+            if not 0 < ex_open < prev_close:
+                log.append(
+                    {
+                        "ex_date": act.ex_date,
+                        "action": "demerger",
+                        "factor": np.nan,
+                        "note": f"skipped: ex-date open {ex_open} vs close {prev_close}",
+                    }
+                )
+                continue
+            factor = ex_open / prev_close
+            price_factor[before] *= factor
+            log.append(
+                {
+                    "ex_date": act.ex_date,
+                    "action": "demerger",
+                    "factor": factor,
+                    "note": "estimated: ex-date open / previous close",
+                }
+            )
+            continue
         else:
             log.append(
                 {

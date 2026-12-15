@@ -19,6 +19,24 @@ from niftylens.data.corporate_actions import parse_purpose, parse_raw
             "Final Dividend - Rs 2 Per Share And Special Dividend - Rs 5 Per Share",
             ("dividend", None, 7.0),
         ),
+        # NSE's real abbreviations and typos
+        ("Fv Splt Frm Rs 10 To Re 1", ("split", 10.0, None)),
+        ("Dividend - Rs 5 Per Sh", ("dividend", None, 5.0)),
+        ("Dividend Rs -7.65 Per Share", ("dividend", None, 7.65)),
+        ("Interim Dividend Rs - 2.50 Per Share", ("dividend", None, 2.5)),
+        ("Dividend - Re 1 Per Sh", ("dividend", None, 1.0)),
+        ("Annual General Meeting/Div-Rs 1.75 Per Share", ("dividend", None, 1.75)),
+        ("Interim Dividend", ("other", None, None)),
+        # split and bonus on the same day, in one line: 10->2 split then 1:1 bonus
+        (
+            "Bonus 1:1 And Face Value Split (Sub-Division) - From Rs 10/- To Rs 2/-",
+            ("split+bonus", 10.0, None),
+        ),
+        ("Demerger", ("demerger", None, None)),
+        (
+            "Scheme Of Arangement- Bonus - 1 Debenture For 1 Equity Share Held",
+            ("demerger", None, None),
+        ),
         ("Annual General Meeting", ("other", None, None)),
         ("Rights 1:15 @ Premium Rs 1247/-", ("other", None, None)),
     ],

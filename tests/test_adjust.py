@@ -91,3 +91,35 @@ def test_actions_outside_history_are_ignored():
 def test_find_jumps_flags_unexplained_split():
     jumps = find_jumps(prices([100.0, 100.0, 20.0]))
     assert len(jumps) == 1 and jumps.loc[0, "close"] == 20.0
+
+
+def test_split_and_bonus_together():
+    # 10 -> 2 split plus 1:1 bonus = 10 shares per old share
+    p = prices([1000.0, 100.0])
+    adj, _ = adjust_symbol(
+        p, actions([(p["date"][1], "TEST", "split+bonus", 10.0, None, "")])
+    )
+    assert adj["close"].tolist() == pytest.approx([100.0, 100.0])
+    assert adj["volume"].tolist() == [10000, 1000]
+
+
+def test_demerger_factor_estimated_from_ex_date_open():
+    # Close 100, the spun-off business is worth ~20, so the stock opens at 80.
+    p = prices([100.0, 80.0])
+    p.loc[1, "open"] = 80.0
+    adj, log = adjust_symbol(
+        p, actions([(p["date"][1], "TEST", "demerger", None, None, "Demerger")])
+    )
+    assert adj["close"].tolist() == pytest.approx([80.0, 80.0])
+    assert log.loc[0, "factor"] == pytest.approx(0.8)
+    assert "estimated" in log.loc[0, "note"]
+
+
+def test_demerger_skipped_when_price_does_not_drop():
+    p = prices([100.0, 105.0])
+    p.loc[1, "open"] = 101.0
+    adj, log = adjust_symbol(
+        p, actions([(p["date"][1], "TEST", "demerger", None, None, "Demerger")])
+    )
+    assert adj["close"].tolist() == [100.0, 105.0]
+    assert "skipped" in log.loc[0, "note"]

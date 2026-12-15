@@ -44,31 +44,52 @@ RAW_RENAMES = {
     "EX-DATE": "ex_date",
 }
 
+# NSE's PURPOSE text is typed by hand, so the patterns allow its common
+# abbreviations and typos: "Fv Splt Frm Rs 10 To Re 1", "Per Sh", "Hsare",
+# "Dividned", "Int Div", "Rs - 7.65".
 _SPLIT = re.compile(
-    r"(?:split|sub-?division).*?from\s*(?:rs|re)?\.?\s*([\d.]+).*?to\s*(?:rs|re)?\.?\s*([\d.]+)",
+    r"(?:split|splt|sub-?division).*?(?:from|frm)\s*(?:rs|re)?\.?\s*([\d.]+)"
+    r".*?to\s*(?:rs|re)?\.?\s*([\d.]+)",
     re.IGNORECASE,
 )
-_BONUS = re.compile(r"bonus\s*(\d+)\s*:\s*(\d+)", re.IGNORECASE)
+_BONUS = re.compile(r"bonus\s*(?:issue\s*)?(\d+)\s*:\s*(\d+)", re.IGNORECASE)
+_DIVIDEND_WORD = re.compile(r"\bdiv", re.IGNORECASE)
 _DIVIDEND_AMOUNT = re.compile(
-    r"(?:rs|re)\.?\s*([\d.]+)\s*/?-?\s*per\s*(?:equity\s*)?share", re.IGNORECASE
+    r"(?:rs|re)?\.?\s*-?\s*(\d+(?:\.\d+)?)\s*/?-?\s*per\b", re.IGNORECASE
 )
+_DEMERGER = re.compile(r"demerger|scheme\s*of\s*ar+ange?ment", re.IGNORECASE)
 
 
 def parse_purpose(purpose: str) -> tuple[str, float | None, float | None]:
-    """Turn NSE's PURPOSE text into (action, share_ratio, dividend_per_share)."""
+    """Turn NSE's PURPOSE text into (action, share_ratio, dividend_per_share).
+
+    action is one of:
+      split / bonus / split+bonus : share_ratio = new shares per old share
+      dividend                    : dividend = rupees per share (all parts summed)
+      demerger                    : a demerger or scheme of arrangement; no ratio
+                                    in the text, so adjust.py estimates it from prices
+      other                       : not a price event (AGM, buyback, rights, ...)
+    """
     text = " ".join(str(purpose).split())
+    ratio, kinds = 1.0, []
     if m := _SPLIT.search(text):
         old_fv, new_fv = float(m.group(1)), float(m.group(2))
         if new_fv > 0 and old_fv > new_fv:
-            return "split", old_fv / new_fv, None
+            ratio *= old_fv / new_fv
+            kinds.append("split")
     if m := _BONUS.search(text):
         new, held = int(m.group(1)), int(m.group(2))
-        if held > 0:
-            return "bonus", (new + held) / held, None
-    if re.search(r"dividend", text, re.IGNORECASE):
-        amounts = [float(a.rstrip(".")) for a in _DIVIDEND_AMOUNT.findall(text)]
-        if amounts:
+        if held > 0 and new > 0:
+            ratio *= (new + held) / held
+            kinds.append("bonus")
+    if kinds:
+        return "+".join(kinds), ratio, None
+    if _DIVIDEND_WORD.search(text):
+        amounts = [float(a) for a in _DIVIDEND_AMOUNT.findall(text)]
+        if amounts and sum(amounts) > 0:
             return "dividend", None, sum(amounts)
+    if _DEMERGER.search(text):
+        return "demerger", None, None
     return "other", None, None
 
 
@@ -199,4 +220,10 @@ def load_actions(folder: Path | None = None) -> pd.DataFrame:
         if not dated:
             raise FileNotFoundError(f"No corporate-actions snapshot in {SNAPSHOT_ROOT}")
         folder = dated[-1]
-    return pd.read_parquet(Path(folder) / "corporate_actions.parquet")
+    actions = pd.read_parquet(Path(folder) / "corporate_actions.parquet")
+    # Re-parse the original text, so parser fixes apply without a new download.
+    parsed = actions["purpose"].map(parse_purpose)
+    actions["action"] = parsed.map(lambda p: p[0])
+    actions["share_ratio"] = pd.array(parsed.map(lambda p: p[1]), dtype="Float64")
+    actions["dividend"] = pd.array(parsed.map(lambda p: p[2]), dtype="Float64")
+    return actions
