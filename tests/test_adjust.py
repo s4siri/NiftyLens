@@ -115,6 +115,17 @@ def test_demerger_factor_estimated_from_ex_date_open():
     assert "estimated" in log.loc[0, "note"]
 
 
+def test_demerger_uses_close_when_open_shows_no_drop():
+    # Like ADANIENT 2015: NSE's open shows no drop, but the day's close does.
+    p = prices([100.0, 20.0])
+    p.loc[1, "open"] = 100.0
+    adj, log = adjust_symbol(
+        p, actions([(p["date"][1], "TEST", "demerger", None, None, "Demerger")])
+    )
+    assert adj["close"].tolist() == pytest.approx([20.0, 20.0])
+    assert "close" in log.loc[0, "note"]
+
+
 def test_demerger_skipped_when_price_does_not_drop():
     p = prices([100.0, 105.0])
     p.loc[1, "open"] = 101.0
@@ -123,3 +134,14 @@ def test_demerger_skipped_when_price_does_not_drop():
     )
     assert adj["close"].tolist() == [100.0, 105.0]
     assert "skipped" in log.loc[0, "note"]
+
+
+def test_demerger_uses_bigger_drop_when_open_understates_it():
+    # Like ADANIENT 2015: opened 10% down, closed 80% down.
+    p = prices([100.0, 20.0])
+    p.loc[1, "open"] = 90.0
+    adj, log = adjust_symbol(
+        p, actions([(p["date"][1], "TEST", "demerger", None, None, "Demerger")])
+    )
+    assert adj["close"].tolist() == pytest.approx([20.0, 20.0])
+    assert "close" in log.loc[0, "note"]

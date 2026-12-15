@@ -9,11 +9,15 @@ matching the Nifty 50 Total Return Index.
 
   demerger      : the text gives no ratio, so the factor is ESTIMATED as
                   ex-date open / previous close (the drop is taken to be the
-                  value of the shares handed out). Logged as estimated; replace
-                  with the company's official cost-split ratio if precision matters.
+                  value of the shares handed out), or ex-date close / previous
+                  close if the drop by the close is bigger. Logged as
+                  estimated; replace with the company's official cost-split
+                  ratio if precision matters.
 
-Not adjusted (logged as "other"): rights issues, buybacks, AGMs. Large
-unexplained price jumps are reported by find_jumps() so they can be checked.
+Not adjusted (logged as "other"), a known limitation for the report:
+  rights issues (e.g. IDEA, March 2019: new shares sold at a discount pull the
+  price down without a real loss), buybacks, and dividends with no amount.
+Large unexplained price jumps are reported by find_jumps() so they can be checked.
 
 Output: data/processed/nse_bhavcopy_adjusted/<SYMBOL>.parquet + manifest.csv,
 in the same layout as the raw snapshot, so NseBhavcopySource(folder=...) reads it.
@@ -76,25 +80,34 @@ def adjustment_factors(
             price_factor[before] *= factor
         elif act.action == "demerger":
             after = np.flatnonzero(~before)
-            prev_close, ex_open = closes[before][-1], opens[after[0]]
-            if not 0 < ex_open < prev_close:
+            prev_close = closes[before][-1]
+            ex_open, ex_close = opens[after[0]], closes[after[0]]
+            # Use the bigger drop, at the open or by the close: NSE's opening
+            # price can understate it (ADANIENT 2015 opened -10%, closed -81%).
+            candidates = [
+                (price / prev_close, f"ex-date {name} / previous close")
+                for name, price in (("open", ex_open), ("close", ex_close))
+                if 0 < price < prev_close
+            ]
+            if candidates:
+                factor, how = min(candidates)
+            else:
                 log.append(
                     {
                         "ex_date": act.ex_date,
                         "action": "demerger",
                         "factor": np.nan,
-                        "note": f"skipped: ex-date open {ex_open} vs close {prev_close}",
+                        "note": f"skipped: no drop from previous close {prev_close}",
                     }
                 )
                 continue
-            factor = ex_open / prev_close
             price_factor[before] *= factor
             log.append(
                 {
                     "ex_date": act.ex_date,
                     "action": "demerger",
                     "factor": factor,
-                    "note": "estimated: ex-date open / previous close",
+                    "note": f"estimated: {how}",
                 }
             )
             continue

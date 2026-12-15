@@ -22,7 +22,8 @@ def test_parse_tri_records_sorts_and_parses():
 def test_daily_risk_free_falls_back_to_fixed_rate(tmp_path, monkeypatch):
     monkeypatch.setattr(benchmark, "SNAPSHOTS", tmp_path)
     rf = benchmark.daily_risk_free(pd.bdate_range("2020-01-01", periods=3))
-    assert rf.iloc[0] == pytest.approx(1.06 ** (1 / 252) - 1)
+    rate = benchmark._read_config()["risk_free"]["fixed_annual_rate"]
+    assert rf.iloc[0] == pytest.approx((1 + rate) ** (1 / 252) - 1)
 
 
 def test_daily_risk_free_uses_last_known_yield(tmp_path, monkeypatch):
