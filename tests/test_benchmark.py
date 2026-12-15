@@ -1,3 +1,5 @@
+from datetime import date
+
 import pandas as pd
 import pytest
 
@@ -37,3 +39,29 @@ def test_daily_risk_free_uses_last_known_yield(tmp_path, monkeypatch):
         1.05 ** (1 / 252) - 1
     )  # yield published before 3 Jan
     assert rf.iloc[1] == pytest.approx(1.04 ** (1 / 252) - 1)
+
+
+def test_download_tri_uses_jugaad_records_and_saves(tmp_path, monkeypatch):
+    pytest.importorskip("pyarrow")
+    monkeypatch.setattr(benchmark, "SNAPSHOTS", tmp_path)
+    records = [
+        {
+            "Index Name": "Nifty 50",
+            "Date": "02 Jan 2015",
+            "TotalReturnsIndex": "10,900",
+        },
+        {
+            "Index Name": "Nifty 50",
+            "Date": "01 Jan 2015",
+            "TotalReturnsIndex": "10,850",
+        },
+    ]
+    monkeypatch.setattr(benchmark, "_fetch_tri_records", lambda *a: records)
+    path = benchmark.download_tri(date(2015, 1, 1), date(2015, 1, 2), "NIFTY 50")
+    df = pd.read_parquet(path)
+    assert df["close"].tolist() == [10850.0, 10900.0]
+
+
+def test_parse_tri_records_unknown_fields_fail_clearly():
+    with pytest.raises(ValueError, match="TRI fields"):
+        benchmark.parse_tri_records([{"Day": "02 Jan 2015", "Level": "1"}])

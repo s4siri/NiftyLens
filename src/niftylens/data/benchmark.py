@@ -1,7 +1,10 @@
 """Benchmark (Nifty 50 Total Return Index) and risk-free rate (RBI 91-day T-bill).
 
-TRI: download_tri() calls niftyindices.com one calendar year at a time and saves
+TRI: download_tri() fetches it from niftyindices.com through jugaad-data's
+  index_tri_raw() and saves
   data/snapshots/niftyindices/<today>/NIFTY50_TRI.parquet  (date, close) + manifest.
+  If the site blocks scripts, export the TRI as CSV from niftyindices.com
+  (Reports > Historical Data > Total Return Index) and use import_tri_csv().
 Risk-free: RBI has no simple API, so download the 91-day T-bill cut-off yields as a
   CSV from RBI's DBIE site and pass it to import_rbi_tbill_csv(). That saves
   data/snapshots/rbi/<today>/tbill_91d.parquet  (date, yield as a fraction).
@@ -10,8 +13,6 @@ Risk-free: RBI has no simple API, so download the 91-day T-bill cut-off yields a
 """
 
 import hashlib
-import json
-import time
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -23,9 +24,7 @@ from niftylens.data.clock import today_ist
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SNAPSHOTS = REPO_ROOT / "data" / "snapshots"
 CONFIG = REPO_ROOT / "configs" / "benchmark.toml"
-TRI_URL = "https://www.niftyindices.com/Backpage.aspx/getTotalReturnIndexString"
-TRI_REFERER = "https://www.niftyindices.com/reports/historical-data"
-PAUSE_SECONDS = 2
+TRI_API = "jugaad_data.nse.index_tri_raw (niftyindices.com getTotalReturnIndexString)"
 
 
 def _read_config(path: Path = CONFIG) -> dict:
@@ -86,9 +85,13 @@ def parse_tri_records(records: list[dict]) -> pd.DataFrame:
     """
     if not records:
         return pd.DataFrame(columns=["date", "close"])
-    keys = records[0].keys()
-    date_key = next(k for k in keys if "date" in k.lower())
-    value_key = next(k for k in keys if "return" in k.lower() or "tri" in k.lower())
+    keys = list(records[0].keys())
+    date_key = next((k for k in keys if "date" in k.lower()), None)
+    value_key = next(
+        (k for k in keys if "return" in k.lower() or "tri" in k.lower()), None
+    )
+    if date_key is None or value_key is None:
+        raise ValueError(f"can't find the date and TRI fields among {keys}")
     df = pd.DataFrame(
         {
             "date": pd.to_datetime(
@@ -105,40 +108,34 @@ def parse_tri_records(records: list[dict]) -> pd.DataFrame:
     return df
 
 
-def download_tri(start: date, end: date, index_name: str | None = None) -> Path:
-    """Fetch the Total Return Index year by year and save one snapshot."""
-    import requests
+def _fetch_tri_records(index_name: str, start: date, end: date) -> list[dict]:
+    """Raw TRI records from niftyindices.com, via jugaad-data (it splits the dates)."""
+    from jugaad_data.nse import index_tri_raw
 
+    return index_tri_raw(index_name, index_name, start, end)
+
+
+def download_tri(start: date, end: date, index_name: str | None = None) -> Path:
+    """Fetch the Total Return Index from niftyindices.com and save one snapshot."""
     index_name = index_name or _read_config()["benchmark"]["index_name"]
-    session = requests.Session()
-    session.headers.update(
-        {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/120.0 Safari/537.36",
-            "Content-Type": "application/json; charset=UTF-8",
-            "Referer": TRI_REFERER,
-        }
-    )
-    session.get(TRI_REFERER, timeout=30)
-    records = []
-    for year in range(start.year, end.year + 1):
-        s, e = max(start, date(year, 1, 1)), min(end, date(year, 12, 31))
-        cinfo = {
-            "name": index_name,
-            "startDate": s.strftime("%d-%b-%Y"),
-            "endDate": e.strftime("%d-%b-%Y"),
-            "indexName": index_name,
-        }
-        r = session.post(
-            TRI_URL, data=json.dumps({"cinfo": json.dumps(cinfo)}), timeout=30
-        )
-        r.raise_for_status()
-        chunk = json.loads(r.json()["d"])
-        records.extend(chunk)
-        print(f"{year}: {len(chunk)} rows")
-        time.sleep(PAUSE_SECONDS)
-    df = parse_tri_records(records)
+    df = parse_tri_records(_fetch_tri_records(index_name, start, end))
+    if df.empty:
+        raise ValueError(f"niftyindices returned no TRI rows for {index_name}")
+    print(df.groupby(df["date"].dt.year).size().to_string())
     filename = index_name.replace(" ", "") + "_TRI.parquet"
-    return _write_snapshot(df, "niftyindices", filename, TRI_URL)
+    return _write_snapshot(df, "niftyindices", filename, TRI_API)
+
+
+def import_tri_csv(path: Path, index_name: str | None = None) -> Path:
+    """Snapshot a TRI CSV exported by hand from niftyindices.com."""
+    index_name = index_name or _read_config()["benchmark"]["index_name"]
+    raw = pd.read_csv(path)
+    raw.columns = [str(c).strip() for c in raw.columns]
+    df = parse_tri_records(raw.to_dict("records"))
+    filename = index_name.replace(" ", "") + "_TRI.parquet"
+    return _write_snapshot(
+        df, "niftyindices", filename, f"niftyindices.com CSV export: {Path(path).name}"
+    )
 
 
 def load_tri(index_name: str = "NIFTY 50") -> pd.DataFrame:
