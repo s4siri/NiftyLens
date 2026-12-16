@@ -52,6 +52,7 @@ def is_ignored(path: str) -> bool:
     """
     result = subprocess.run(
         ["git", "check-ignore", "--quiet", "--no-index", path],
+        check = False,
         cwd=REPO_ROOT,
     )
     if result.returncode not in (0, 1):
