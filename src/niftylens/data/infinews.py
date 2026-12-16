@@ -1,7 +1,7 @@
 """IN-FINews: 3,348 Moneycontrol articles from Feb to Aug 2025 (Zenodo, CC BY 4.0).
 
-download() fetches the original CSV into data/cache/infinews/ and checks its
-checksum. build_snapshot() turns it into
+download() fetches the original CSV into data/cache/infinews/, keeping it only
+if its checksum matches. build_snapshot() turns it into
 data/snapshots/infinews/<download date>/infinews.parquet plus manifest.csv.
 InfinewsSource.load() reads the newest snapshot.
 
@@ -37,21 +37,32 @@ def load_config(path: Path = CONFIG_FILE) -> dict:
 
 
 def download(config: dict, cache_dir: Path = CACHE_DIR) -> Path:
-    """Return the path of the original CSV, downloading it first if it isn't cached.
+    """Return the cached original CSV, downloading it if needed.
 
-    Raise ValueError if the file's sha256 doesn't match config["sha256"].
+    A download is kept only if its sha256 matches; otherwise ValueError.
     """
     path = cache_dir / config["file"]
-    if not path.exists():
-        cache_dir.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(config["url"], timeout=120) as response:
-            path.write_bytes(response.read())
-    actual = sha256_of(path)
+    if path.exists():
+        actual = sha256_of(path)
+        if actual != config["sha256"]:
+            raise ValueError(
+                f"Cached {path} has sha256 {actual}, expected {config['sha256']}. "
+                "Delete it and run again to download a fresh copy."
+            )
+        return path
+
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    with urllib.request.urlopen(config["url"], timeout=120) as response:
+        part.write_bytes(response.read())
+    actual = sha256_of(part)
     if actual != config["sha256"]:
+        part.unlink()
         raise ValueError(
-            f"{path.name} has sha256 {actual}, expected {config['sha256']}. "
-            "The published file has changed or the download is broken."
+            f"Downloaded {config['file']} has sha256 {actual}, expected {config['sha256']}. "
+            "The published file has changed or the download is broken; nothing was kept."
         )
+    part.replace(path)
     return path
 
 

@@ -1,6 +1,7 @@
 """Tests for niftylens.data.infinews and niftylens.data.manifest. No network."""
 
 import hashlib
+import io
 from datetime import date
 
 import pandas as pd
@@ -33,11 +34,6 @@ SAMPLE_CSV = (
 DOWNLOAD_DATE = date(2026, 12, 7)
 
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
 def write_sample_csv(folder):
     """Write SAMPLE_CSV into folder and return its path."""
     path = folder / "IN-FINews Dataset.csv"
@@ -68,9 +64,29 @@ def make_snapshot(tmp_path, day="2026-12-07"):
     return root, parquet_path, config
 
 
-# ---------------------------------------------------------------------------
-# Part 1: manifest.py and the small pieces.
-# ---------------------------------------------------------------------------
+def download_config():
+    """A config for a download whose correct contents are SAMPLE_CSV."""
+    return {
+        "record": "https://example.org/record",
+        "url": "https://example.org/IN-FINews.csv",
+        "file": "IN-FINews Dataset.csv",
+        "sha256": hashlib.sha256(SAMPLE_CSV.encode("utf-8")).hexdigest(),
+        "publisher": "Moneycontrol",
+    }
+
+
+def fake_urlopen(data):
+    """A fake urllib.request.urlopen that returns data."""
+
+    def opener(url, timeout=None):
+        return io.BytesIO(data)
+
+    return opener
+
+
+def no_network(url, timeout=None):
+    """A fake urlopen that fails the test if called."""
+    pytest.fail(f"tried to download {url}")
 
 
 def test_sha256_of_matches_hashlib(tmp_path):
@@ -104,23 +120,50 @@ def test_config_is_valid():
     assert config["url"].startswith("https://")
 
 
-# ---------------------------------------------------------------------------
-# Part 2: download() and build_snapshot(), in tmp_path.
-# ---------------------------------------------------------------------------
-
-
-def test_download_rejects_a_wrong_checksum(tmp_path):
-    """A cached file whose checksum doesn't match the config raises ValueError."""
+def test_download_rejects_a_wrong_checksum(tmp_path, monkeypatch):
+    """A bad cached file raises ValueError saying to delete it, and is kept."""
+    monkeypatch.setattr("urllib.request.urlopen", no_network)
     csv_path = write_sample_csv(tmp_path)
     config = {**sample_config(csv_path), "sha256": "0" * 64}
-    with pytest.raises(ValueError, match="sha256"):
+    with pytest.raises(ValueError, match="Delete it"):
         download(config, cache_dir=tmp_path)
+    assert csv_path.exists()
 
 
-def test_download_accepts_a_matching_cached_file(tmp_path):
+def test_download_accepts_a_matching_cached_file(tmp_path, monkeypatch):
     """A cached file with the right checksum is returned without downloading."""
+    monkeypatch.setattr("urllib.request.urlopen", no_network)
     csv_path = write_sample_csv(tmp_path)
     assert download(sample_config(csv_path), cache_dir=tmp_path) == csv_path
+
+
+def test_bad_download_leaves_nothing_behind(tmp_path, monkeypatch):
+    """Wrong bytes raise ValueError, and neither the file nor a .part file is left."""
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen(b"half a file"))
+    cache = tmp_path / "cache"
+    with pytest.raises(ValueError, match="sha256"):
+        download(download_config(), cache_dir=cache)
+    assert list(cache.iterdir()) == []
+
+
+def test_good_download_is_saved_under_its_real_name(tmp_path, monkeypatch):
+    """Right bytes are saved as the real file name, with no .part left over."""
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen(SAMPLE_CSV.encode("utf-8")))
+    cache = tmp_path / "cache"
+    path = download(download_config(), cache_dir=cache)
+    assert path == cache / "IN-FINews Dataset.csv"
+    assert path.read_text(encoding="utf-8") == SAMPLE_CSV
+    assert [p.name for p in cache.iterdir()] == ["IN-FINews Dataset.csv"]
+
+
+def test_rerun_after_a_bad_download_recovers(tmp_path, monkeypatch):
+    """The bug report's case: a bad download, then a rerun that works."""
+    cache = tmp_path / "cache"
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen(b"half a file"))
+    with pytest.raises(ValueError):
+        download(download_config(), cache_dir=cache)
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen(SAMPLE_CSV.encode("utf-8")))
+    assert download(download_config(), cache_dir=cache).read_text(encoding="utf-8") == SAMPLE_CSV
 
 
 def test_snapshot_renames_columns_and_parses_dates(tmp_path):
@@ -158,11 +201,6 @@ def test_manifest_describes_the_snapshot(tmp_path):
     assert row["end_date"] == "2025-08-21"
     assert row["sha256"] == sha256_of(parquet_path)
     assert config["sha256"] in row["notes"]
-
-
-# ---------------------------------------------------------------------------
-# Part 3: InfinewsSource.load().
-# ---------------------------------------------------------------------------
 
 
 def test_load_includes_both_end_dates(tmp_path):
