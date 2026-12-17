@@ -5,6 +5,7 @@ import pytest
 from niftylens.backtest.strategies.base import SIGNAL_COLUMNS, Strategy
 from niftylens.backtest.strategies.buy_and_hold import BuyAndHold
 from niftylens.backtest.strategies.ma_crossover import MovingAverageCrossover
+from niftylens.backtest.strategies.rsi import RSIStrategy, rsi
 
 PRICE_COLUMNS = ["open", "high", "low", "close"]
 
@@ -82,7 +83,7 @@ def test_stocks_never_mix_even_when_rows_are_shuffled():
 
 def test_output_shape():
     prices = random_prices()
-    for strategy in [BuyAndHold(), MovingAverageCrossover(3, 5)]:
+    for strategy in [BuyAndHold(), MovingAverageCrossover(3, 5), RSIStrategy(3, 30, 70)]:
         out = strategy.signals(prices.sample(frac=1, random_state=0))
         assert list(out.columns) == SIGNAL_COLUMNS
         assert len(out) == len(prices)
@@ -109,7 +110,9 @@ def test_missing_close_raises():
         MovingAverageCrossover(3, 5).signals(prices)
 
 
-@pytest.mark.parametrize("strategy", [BuyAndHold(), MovingAverageCrossover(3, 5)])
+@pytest.mark.parametrize(
+    "strategy", [BuyAndHold(), MovingAverageCrossover(3, 5), RSIStrategy(3, 30, 70)]
+)
 def test_no_lookahead(strategy):
     assert_no_lookahead(strategy, random_prices())
 
@@ -117,3 +120,41 @@ def test_no_lookahead(strategy):
 def test_lookahead_check_catches_a_cheat():
     with pytest.raises(AssertionError):
         assert_no_lookahead(PeeksAtTomorrow(), random_prices())
+
+
+def test_rsi_matches_hand_calculation():
+    values = rsi(pd.Series([10.0, 12, 11, 13, 13, 9]), 2)
+    assert values[:2].isna().all()
+    assert values[2:].round(3).tolist() == [66.667, 85.714, 85.714, 15.385]
+
+
+def test_rsi_extremes():
+    assert rsi(pd.Series([1.0, 2, 3, 4]), 2).tolist()[2:] == [100.0, 100.0]
+    assert rsi(pd.Series([4.0, 3, 2, 1]), 2).tolist()[2:] == [0.0, 0.0]
+    assert rsi(pd.Series([5.0, 5, 5, 5]), 2).tolist()[2:] == [50.0, 50.0]
+
+
+def test_rsi_strategy_enters_holds_and_exits():
+    prices = make_prices({"AAA": [10, 9, 8, 9, 10, 11, 12, 11]})
+    assert signals_of(RSIStrategy(2, 30, 70), prices, "AAA") == [0, 0, 1, 1, 0, 0, 0, 0]
+
+
+def test_rsi_flat_prices_never_trade():
+    prices = make_prices({"AAA": [5, 5, 5, 5, 5, 5]})
+    assert signals_of(RSIStrategy(2, 30, 70), prices, "AAA") == [0] * 6
+
+
+def test_rsi_holding_never_leaks_into_the_next_stock():
+    prices = make_prices({"AAA": [10, 9, 8, 9], "BBB": [5, 5, 5, 5]})
+    strategy = RSIStrategy(2, 30, 70)
+    shuffled = prices.sample(frac=1, random_state=0)
+    assert signals_of(strategy, shuffled, "AAA") == [0, 0, 1, 1]
+    assert signals_of(strategy, shuffled, "BBB") == [0, 0, 0, 0]
+
+
+@pytest.mark.parametrize(
+    "window, lower, upper", [(0, 30, 70), (14, 70, 30), (14, 0, 70), (14, 30, 100)]
+)
+def test_rsi_bad_parameters_raise(window, lower, upper):
+    with pytest.raises(ValueError):
+        RSIStrategy(window, lower, upper)
