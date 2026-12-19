@@ -230,5 +230,5 @@ __marimo__/
 !.env.example
 # macOS Finder metadata
 .DS_Store
-labels/.DS_Store
 labels/*.numbers
+labels/.DS_Store
