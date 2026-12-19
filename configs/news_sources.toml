@@ -17,3 +17,12 @@ sha256 = "894128389a4287e03478795635ee7865ab85da386b2d42302c4d066767b4d425"
 version = "1.1 (14,409 entity labels; the paper reports 14,404 for 1.0)"
 licence = "CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/)"
 download = "manual: Kaggle needs a login. Download the zip and unzip it into data/cache/sentfin/"
+
+[toi]
+record = "https://doi.org/10.7910/DVN/DPQMQH"
+file = "india-news-headlines.csv"
+sha256 = "19a2d6f6ab442bce37a699945332e998b3ded03d449374fef2960ef9696a435a"
+version = "3,650,970 headlines, 2001-01-02 to 2022-03-31"
+publisher = "The Times of India"
+licence = "CC0 1.0 (public domain)"
+download = "manual: open the record in a browser (Harvard Dataverse) and download the original CSV into data/cache/toi/"
