@@ -66,9 +66,17 @@ Checks this case covers: costs on both sides, the DP fee on the sell only,
 whole-share rounding that leaves room for the buy cost, and that the day 2
 close signal is acted on at day 3's open (not day 2's close at 210).
 
-## 3. The no-look-ahead test (idea)
+## 3. The no-look-ahead test
 
-Run a strategy on the prices. Make a copy, change every price after some day
-d (for example multiply them by 10), and run again. Every signal on or before
-day d must be identical in both runs. If any differs, the strategy used future
-data. Write it once so it works for any strategy (Person 2's task).
+Run a strategy on the prices. Make a copy and replace every price after
+some day d with random values, then run again. Every signal on or before
+day d must be identical in both runs. If any differs, the strategy used
+future data.
+
+Replace, don't scale. Multiplying future prices by a constant leaves
+future returns unchanged, so a strategy peeking at tomorrow's return
+passes unchanged. A cheating strategy written to check this did pass the
+scaling version.
+
+Repeat with a few seeds and a few values of d, so one unlucky draw can't
+let a leak through. Write it once so it works for any strategy.
