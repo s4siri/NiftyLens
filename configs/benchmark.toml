@@ -1,0 +1,13 @@
+# Benchmark and risk-free rate settings.
+
+[benchmark]
+index_name = "NIFTY 50"      # Total Return Index is fetched from niftyindices.com
+
+[risk_free]
+# Normally unused: daily_risk_free() reads the RBI 91-day T-bill snapshot
+# (data/snapshots/rbi/), made with `run_week2_data.py tbill FILE.csv`.
+# This rate is only a fallback when that snapshot is missing.
+# PLACEHOLDER until then: after the tbill step, replace it with the printed
+# average and keep the source here: RBI DBIE report 307 (91-day cut-off yield).
+fixed_annual_rate = 0.0582
+trading_days_per_year = 252

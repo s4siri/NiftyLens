@@ -1,0 +1,13 @@
+# Trading costs for NSE equity delivery trades.
+# Source: Zerodha "Charges" page, equity delivery column (checked 2026-11-28).
+# Re-check before final results: rates change. All rates are fractions of trade value.
+
+[delivery]
+brokerage = 0.0             # Zerodha charges no brokerage on delivery
+stt = 0.001                 # Securities Transaction Tax, 0.1% on buy AND sell
+stamp_duty_buy = 0.00015    # 0.015% on buys only
+exchange_txn = 0.0000307    # NSE transaction charge, 0.00307% on both sides
+sebi_fee = 0.000001         # Rs 10 per crore, both sides
+gst = 0.18                  # 18% on brokerage + exchange charge + SEBI fee
+dp_fee_per_sell = 15.34     # Rs per stock per sell (depository fee, GST included)
+slippage = 0.0              # extra fraction per side; raise for robustness checks
