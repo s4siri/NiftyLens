@@ -9,7 +9,8 @@ class Strategy(ABC):
     """Turns daily prices into a signal per stock per day: 1 hold, 0 stay out.
 
     The signal on day t may use only rows dated t or earlier; the engine
-    trades on it at day t+1's open.
+    trades on it at day t+1's open. Prices must already be limited to the
+    backtest's universe, because a strategy signals every stock it is given.
     """
 
     name: str
@@ -19,10 +20,17 @@ class Strategy(ABC):
         """Return SIGNAL_COLUMNS, sorted by date then symbol, index 0..n-1."""
 
 
-def check_columns(prices: pd.DataFrame, columns: list[str]) -> None:
-    missing = set(columns) - set(prices.columns)
+def check_prices(prices: pd.DataFrame, columns: list[str]) -> None:
+    missing = ({"date", "symbol"} | set(columns)) - set(prices.columns)
     if missing:
         raise ValueError(f"prices are missing columns: {sorted(missing)}")
+    repeated = prices.duplicated(["date", "symbol"])
+    if repeated.any():
+        first = prices.loc[repeated].iloc[0]
+        raise ValueError(
+            f"prices have {repeated.sum()} repeated (date, symbol) rows, "
+            f"e.g. {first['symbol']} on {first['date']}"
+        )
 
 
 def signal_frame(prices: pd.DataFrame, signal: pd.Series) -> pd.DataFrame:

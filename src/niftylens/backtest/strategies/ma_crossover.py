@@ -1,6 +1,6 @@
 import pandas as pd
 
-from niftylens.backtest.strategies.base import Strategy, check_columns, signal_frame
+from niftylens.backtest.strategies.base import Strategy, check_prices, signal_frame
 
 
 class MovingAverageCrossover(Strategy):
@@ -14,7 +14,7 @@ class MovingAverageCrossover(Strategy):
         self.name = f"ma_crossover_{short}_{long}"
 
     def signals(self, prices: pd.DataFrame) -> pd.DataFrame:
-        check_columns(prices, ["date", "symbol", "close"])
+        check_prices(prices, ["date", "symbol", "close"])
         prices = prices.sort_values(["symbol", "date"], ignore_index=True)
         close = prices.groupby("symbol")["close"]
         short_ma = close.transform(lambda s: s.rolling(self.short).mean())
