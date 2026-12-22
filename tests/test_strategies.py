@@ -7,7 +7,10 @@ from niftylens.backtest.strategies.buy_and_hold import BuyAndHold
 from niftylens.backtest.strategies.ma_crossover import MovingAverageCrossover
 from niftylens.backtest.strategies.rsi import RSIStrategy, rsi
 
-PRICE_COLUMNS = ["open", "high", "low", "close"]
+SCRAMBLED_COLUMNS = ["open", "high", "low", "close", "volume"]
+
+
+STRATEGIES = [BuyAndHold(), MovingAverageCrossover(3, 5), RSIStrategy(3, 30, 70)]
 
 
 def make_prices(closes: dict[str, list[float]], start: str = "2024-01-01") -> pd.DataFrame:
@@ -28,7 +31,9 @@ def make_prices(closes: dict[str, list[float]], start: str = "2024-01-01") -> pd
 def random_prices(symbols=("AAA", "BBB"), days=40, seed=0) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     closes = {s: list(100 * np.cumprod(1 + rng.normal(0, 0.02, days))) for s in symbols}
-    return make_prices(closes)
+    prices = make_prices(closes)
+    prices["volume"] = rng.integers(100, 10_000, size=len(prices))
+    return prices
 
 
 def signals_of(strategy, prices, symbol) -> list[int]:
@@ -37,14 +42,16 @@ def signals_of(strategy, prices, symbol) -> list[int]:
 
 
 def assert_no_lookahead(strategy: Strategy, prices: pd.DataFrame, seed: int = 1) -> None:
-    """For every cut-off day, scrambling all later prices must not change any
-    signal up to and including that day."""
+    """For every cut-off day, scrambling all later prices and volumes must not
+    change any signal up to and including that day."""
     rng = np.random.default_rng(seed)
     full = strategy.signals(prices)
     for cut in sorted(prices["date"].unique())[:-1]:
-        edited = prices.copy()
+        edited = prices.astype({column: "float64" for column in SCRAMBLED_COLUMNS})
         later = edited["date"] > cut
-        edited.loc[later, PRICE_COLUMNS] = rng.uniform(1, 1000, size=(later.sum(), 4))
+        edited.loc[later, SCRAMBLED_COLUMNS] = rng.uniform(
+            1, 1000, size=(later.sum(), len(SCRAMBLED_COLUMNS))
+        )
         again = strategy.signals(edited)
         pd.testing.assert_frame_equal(
             full[full["date"] <= cut].reset_index(drop=True),
@@ -53,13 +60,15 @@ def assert_no_lookahead(strategy: Strategy, prices: pd.DataFrame, seed: int = 1)
 
 
 class PeeksAtTomorrow(Strategy):
-    name = "cheat"
+    def __init__(self, column: str):
+        self.column = column
+        self.name = f"cheat_{column}"
 
     def signals(self, prices):
         prices = prices.sort_values(["symbol", "date"], ignore_index=True)
-        tomorrow = prices.groupby("symbol")["close"].shift(-1)
+        tomorrow = prices.groupby("symbol")[self.column].shift(-1)
         out = prices[["date", "symbol"]].copy()
-        out["signal"] = (tomorrow > prices["close"]).astype("int64")
+        out["signal"] = (tomorrow > prices[self.column]).astype("int64")
         return out.sort_values(["date", "symbol"], ignore_index=True)
 
 
@@ -83,7 +92,7 @@ def test_stocks_never_mix_even_when_rows_are_shuffled():
 
 def test_output_shape():
     prices = random_prices()
-    for strategy in [BuyAndHold(), MovingAverageCrossover(3, 5), RSIStrategy(3, 30, 70)]:
+    for strategy in STRATEGIES:
         out = strategy.signals(prices.sample(frac=1, random_state=0))
         assert list(out.columns) == SIGNAL_COLUMNS
         assert len(out) == len(prices)
@@ -110,16 +119,23 @@ def test_missing_close_raises():
         MovingAverageCrossover(3, 5).signals(prices)
 
 
-@pytest.mark.parametrize(
-    "strategy", [BuyAndHold(), MovingAverageCrossover(3, 5), RSIStrategy(3, 30, 70)]
-)
+@pytest.mark.parametrize("strategy", STRATEGIES, ids=lambda s: s.name)
+def test_repeated_rows_are_refused(strategy):
+    prices = random_prices()
+    doubled = pd.concat([prices, prices.iloc[[5]]], ignore_index=True)
+    with pytest.raises(ValueError, match="repeated"):
+        strategy.signals(doubled)
+
+
+@pytest.mark.parametrize("strategy", STRATEGIES, ids=lambda s: s.name)
 def test_no_lookahead(strategy):
     assert_no_lookahead(strategy, random_prices())
 
 
-def test_lookahead_check_catches_a_cheat():
+@pytest.mark.parametrize("column", ["close", "volume"])
+def test_lookahead_check_catches_a_cheat(column):
     with pytest.raises(AssertionError):
-        assert_no_lookahead(PeeksAtTomorrow(), random_prices())
+        assert_no_lookahead(PeeksAtTomorrow(column), random_prices())
 
 
 def test_rsi_matches_hand_calculation():

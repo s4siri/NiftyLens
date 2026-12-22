@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from niftylens.backtest.strategies.base import Strategy, check_columns, signal_frame
+from niftylens.backtest.strategies.base import Strategy, check_prices, signal_frame
 
 
 def rsi(close: pd.Series, window: int) -> pd.Series:
@@ -30,7 +30,7 @@ class RSIStrategy(Strategy):
         self.name = f"rsi_{window}_{lower}_{upper}"
 
     def signals(self, prices: pd.DataFrame) -> pd.DataFrame:
-        check_columns(prices, ["date", "symbol", "close"])
+        check_prices(prices, ["date", "symbol", "close"])
         prices = prices.sort_values(["symbol", "date"], ignore_index=True)
         value = prices.groupby("symbol")["close"].transform(lambda s: rsi(s, self.window))
         target = pd.Series(np.nan, index=prices.index)
