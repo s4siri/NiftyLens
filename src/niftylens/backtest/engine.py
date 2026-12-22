@@ -42,7 +42,7 @@ class BacktestConfig:
     risk_free: pd.Series | None = None
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class BacktestResult:
     """equity: one row per trading day. trades: one row per trade."""
 
