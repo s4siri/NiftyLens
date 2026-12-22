@@ -20,8 +20,8 @@ class KeywordModel(SentimentModel):
         return pd.DataFrame(rows, columns=LABELS)
 
 
-class BrokenModel(SentimentModel):
-    name = "broken"
+class FixedModel(SentimentModel):
+    name = "fixed"
 
     def __init__(self, probs):
         self.probs = probs
@@ -56,8 +56,24 @@ def test_empty_input_gives_an_empty_table():
     assert list(probs.columns) == LABELS
     assert len(probs) == 0
     assert KeywordModel().predict([], []).tolist() == []
-    never_called = BrokenModel(pd.DataFrame([[0.2, 0.2, 0.6]], columns=LABELS))
+    never_called = FixedModel(pd.DataFrame([[0.2, 0.2, 0.6]], columns=LABELS))
     assert len(never_called.predict_proba([], [])) == 0
+
+
+@pytest.mark.parametrize(
+    "row, label",
+    [
+        ([0.4, 0.2, 0.4], "neutral"),
+        ([1 / 3, 1 / 3, 1 / 3], "neutral"),
+        ([0.1, 0.45, 0.45], "neutral"),
+        ([0.4 + 1e-12, 0.2 - 1e-12, 0.4], "neutral"),
+        ([0.5, 0.2, 0.3], "negative"),
+        ([0.2, 0.3, 0.5], "positive"),
+    ],
+)
+def test_ties_count_as_neutral(row, label):
+    model = FixedModel(pd.DataFrame([row], columns=LABELS))
+    assert model.predict(["Any headline"], ["TCS"]).tolist() == [label]
 
 
 def test_lengths_must_match():
@@ -78,7 +94,7 @@ def test_lengths_must_match():
 )
 def test_bad_output_is_refused(probs, message):
     with pytest.raises(ValueError, match=message):
-        BrokenModel(probs).predict_proba(HEADLINES, TARGETS)
+        FixedModel(probs).predict_proba(HEADLINES, TARGETS)
 
 
 def test_a_model_must_implement_predict_proba():

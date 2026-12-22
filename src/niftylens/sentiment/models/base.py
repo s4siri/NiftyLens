@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 LABELS = ["negative", "neutral", "positive"]
+TIE_TOLERANCE = 1e-9
 
 
 class SentimentModel(ABC):
@@ -30,8 +31,11 @@ class SentimentModel(ABC):
         return probs.reset_index(drop=True)
 
     def predict(self, headlines: list[str], targets: list[str]) -> pd.Series:
+        """The most likely label per headline; a tie for the top counts as neutral."""
         probs = self.predict_proba(headlines, targets)
-        return probs.idxmax(axis=1).rename("label").astype(object)
+        tied = probs.ge(probs.max(axis=1) - TIE_TOLERANCE, axis=0).sum(axis=1) > 1
+        labels = probs.idxmax(axis=1).where(~tied, "neutral")
+        return labels.rename("label").astype(object)
 
 
 def check_probabilities(probs: pd.DataFrame, rows: int, name: str) -> None:
