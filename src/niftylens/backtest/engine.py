@@ -25,7 +25,7 @@ SIDES = ["buy", "sell"]
 REASONS = ["signal", "delisted"]
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class BacktestConfig:
     """One run's settings.
 
@@ -39,7 +39,7 @@ class BacktestConfig:
     starting_capital: float
     n_slices: int
     cost_multiplier: float = 1.0
-    risk_free: pd.Series = None
+    risk_free: pd.Series | None = None
 
 
 @dataclass(frozen=True)
