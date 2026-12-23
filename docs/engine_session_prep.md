@@ -3,26 +3,66 @@
 For the joint engine session. Settle part 1 first (10 minutes), then build,
 then check the engine against part 2 by hand.
 
-## 1. Decisions to make together
+## 1. Decisions
 
 Fixed by the plan: a signal uses data up to day t's close and trades at day
 t+1's open; long only (no short selling); costs from `backtest/costs.py`;
 prices are the adjusted ones in `data/processed/nse_bhavcopy_adjusted/`.
 
-| # | Question | Options | Suggestion |
+Settled between us before the session:
+
+| # | Question | Decision | Why |
 |---|---|---|---|
-| 1 | What does a strategy return? | a target position per stock per day (0 or 1), or buy/sell orders | target 0/1 per (date, symbol): simple, and easy to test for look-ahead |
-| 2 | How is money split across stocks held? | equal weight across held stocks; fixed amount per stock | equal weight |
-| 3 | When do you trade? | only when a signal changes; rebalance every day | only on a change (daily rebalancing pays costs for nothing) |
-| 4 | Whole or fractional shares? | whole (realistic); fractional (simpler maths) | whole shares |
-| 5 | What does spare cash earn? | nothing; the daily T-bill rate | nothing in v1; note it in the report |
-| 6 | What if a stock has no price on a day (not trading, delisted)? | hold at last price; sell at last price | sell at its last available close, and log it |
-| 7 | Output | equity per day only; also trades and positions | equity curve + list of trades (needed for turnover and number of trades) |
-| 8 | Who types first? | | |
+| 1 | What does a strategy return? | target 0/1 per (date, symbol) | simple, and easy to test for look-ahead; `Strategy.signals()` already does this |
+| 2 | How is money split? | a fixed slice per stock, capital / N with N = 50 | equal weight across *held* stocks clashes with trading only on a change: each new entry would force a trim of every other holding |
+| 3 | When do you trade? | only when a signal changes | daily rebalancing pays costs for nothing |
+| 4 | Whole or fractional shares? | whole shares | realistic; size the starting capital so rounding stays small |
+| 5 | What does spare cash earn? | the daily T-bill rate, via `daily_risk_free()` | Sharpe subtracts the T-bill rate, so cash earning nothing charges a strategy for waiting — the metric would contradict itself. It also gives buy-and-hold, which is always invested, a head start over MA and RSI |
+| 6 | A held stock stops trading | sell at its last available close, normal sell costs, proceeds stay in cash and are never redeployed; log every event | only when the series ends for good, not on a gap, or we sell and rebuy around every suspension and pay costs twice |
+| 7 | Output | equity table + trades table | turnover and trade count need the trades; see the contract below |
+| 8 | Universe | all 50 Nifty 50 members on 1 Jan 2015, kept after they leave the index | needs no selection rule to defend, costs no extra download, and keeping the leavers is what makes it survivorship-free |
+
+### Output contract
+
+```
+equity:  date, cash, holdings_value, dead_cash, equity, n_positions
+trades:  date, symbol, side, shares, price, value, cost, reason
+```
+
+`dead_cash` is the money from slices whose stock stopped trading, so the
+report can quote the number rather than describe it. `reason` separates a
+normal signal exit from a delisting exit; without it the merger exits are
+invisible in the turnover total.
+
+### Data guards, to run before the first real backtest
+
+- Every one of the 50 must have a price on the first trading day of 2015.
+  No exceptions: these companies were in the index that day, so a late
+  start is a missed rename, not a market fact. Raise, don't work around it.
+- Only `CAIRN` (2017), `HDFC` (2023) and `IDFC` (2024) may end early.
+  Any other early ending is a missed rename. `VEDL` is the one to watch:
+  `symbol_changes.csv` marks its old symbol as unconfirmed.
+
+### Still open, to settle in the session
+
+- Does `dead_cash` also earn the T-bill rate? It is still cash in an
+  account, but then "dead" only means un-redeployed.
+- What happens if a slice cannot afford its buy after costs and rounding:
+  buy what fits, or skip?
+- Starting capital. Rs 1,00,000 over 50 slices is Rs 2,000 each, and any
+  constituent trading in the thousands then buys one share or none, which
+  makes whole-share rounding a dominant distortion rather than a detail.
+  Check the highest-priced name in the 1 Jan 2015 list and size capital so
+  even that slice buys a sensible number of shares.
+- Is a dead slice redistributed among the survivors, or left in cash?
+  Left in cash, and said so in the report, unless we decide otherwise.
 
 ## 2. Hand-checked backtests
 
 Both: one stock, Rs 1,00,000 starting cash, whole shares, cash earns nothing.
+These two cases deliberately run with the risk-free rate set to zero, so the
+arithmetic stays checkable by hand. That is a test setting only: a real
+backtest accrues the daily T-bill rate on cash, per decision 5 above.
 Equity = cash + shares x close. The engine must match these exactly
 (to the paisa, with a small tolerance for floating point).
 
