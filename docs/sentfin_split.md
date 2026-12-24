@@ -1,6 +1,6 @@
 # SEntFiN split: how we train and test
 
-Agreed in #12 (19 Dec): split by company, and train and test per (headline, company). Nothing here is coded yet.
+Agreed in #12 (19 Dec): split by company, and train and test per (headline, company). Coded in `src/niftylens/sentiment/split.py`, with settings in `configs/sentfin_split.toml`. Run it with `uv run python -m niftylens.sentiment.split`.
 
 ## Why a special split
 
@@ -16,15 +16,15 @@ One row per (headline, entity) from `load_annotations()`, with the entity given 
 
 ## How we split
 
-1. Compare entity names in lower case (`Rupee` and `rupee` are one entity).
-2. Market-wide entities stay in training: index names (Nifty, Sensex), exchanges and regulators (BSE, NSE, Sebi, RBI), currencies and commodities (rupee, dollar, gold, oil). They are listed in a small config file, written after checking the 100 most common entities. Every other entity counts as a company.
-3. Shuffle the companies with a fixed seed and move them into the test set one at a time until it holds about 20% of company rows. Company sizes are very unequal, so a fixed share of companies would make the test size swing.
+1. Compare entity names in lower case (`Rupee` and `rupee` are one entity). Names in `configs/company_aliases.csv` become the company's NSE symbol, so `RIL` and `Reliance Industries` are one company. Other companies with two spellings stay as two (for example `jspl`); this only matters if the two land on opposite sides.
+2. Market-wide entities stay in training: index names (Nifty, Sensex), sectors and market groups (banks, IT stocks, midcaps), exchanges and regulators (BSE, NSE, Sebi, RBI), currencies and commodities (rupee, dollar, gold, oil), and countries. They are listed in `configs/sentfin_split.toml`, written from the 100 most common of SEntFiN's 4,001 entities. Every other entity counts as a company. The script prints the largest test and validation companies, so a market-wide name from the long tail can be spotted and added to the list.
+3. Order the companies by the SHA-256 hash of `seed:name` and move them into the test set one at a time until it holds at least 20% of company rows. Company sizes are very unequal, so a fixed share of companies would make the test size swing. A hash gives the same order on every machine and does not depend on the row order.
 4. Each headline goes wholly to one side, so no headline text is in both:
    - a headline naming a test company and no training company is a test headline; only its test-company rows are scored;
    - a headline naming no test company is a training headline, market-wide rows included;
    - a headline naming both is dropped.
 5. Validation: the same procedure inside training, about 10% of training company rows, for choosing epochs and the learning rate. The test set is used once, at the end.
-6. Report rows, headlines and the label mix in each set, and save the test companies and test ids, so the split can be rebuilt exactly.
+6. Report rows, headlines and the label mix in each set. The script writes `data/processed/sentfin_split/split.parquet`, with a `company` and a `split` column on every kept row; the same snapshot and seed always rebuild it exactly.
 
 ## Scoring
 
