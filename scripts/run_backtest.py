@@ -5,6 +5,7 @@ from niftylens.data.benchmark import daily_risk_free
 from niftylens.backtest.strategies.buy_and_hold import BuyAndHold
 from niftylens.backtest.strategies.ma_crossover import MovingAverageCrossover
 from niftylens.backtest.strategies.rsi import RSIStrategy
+from niftylens.stats.metrics import cagr, max_drawdown, sharpe
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,3 +37,11 @@ print(result2.equity.tail())
 print(result2.trades.groupby(["reason", "side"]).size())
 print(result3.equity.tail())
 print(result3.trades.groupby(["reason", "side"]).size())
+
+for name, res in [("buy_and_hold", result1), ("ma_50_200", result2), ("rsi", result3)]:
+    eq = res.equity
+    rf = daily_risk_free(pd.DatetimeIndex(eq["date"]))
+    print(f"{name:14s} CAGR {cagr(eq):+.2%}  maxDD {max_drawdown(eq):.1%}  "
+          f"Sharpe {sharpe(eq, rf):.3f}  trades {len(res.trades)}  "
+          f"costs {res.trades['cost'].sum():,.0f}  "
+          f"cash {(eq['cash']/eq['equity']).mean():.0%}")
