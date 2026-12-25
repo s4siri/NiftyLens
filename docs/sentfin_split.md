@@ -17,7 +17,7 @@ One row per (headline, entity) from `load_annotations()`, with the entity given 
 ## How we split
 
 1. Compare entity names in lower case (`Rupee` and `rupee` are one entity).
-2. Market-wide entities stay in training: indices, sectors and market groups, exchanges and depositories, regulators and other public bodies, currencies, bonds, commodities, countries, and a few names that are not companies at all. They are the rows of `configs/sentfin_entities.csv` whose kind is not `company`. The list was built by running the split, checking every name that landed in test or validation, adding the non-companies and repeating until no new name appeared. Every other entity counts as a company.
+2. Market-wide entities stay in training: indices, sectors and market groups, exchanges and depositories, regulators and other public bodies, currencies, bonds, commodities, countries, and a few names that are not companies at all. They are the rows of `configs/sentfin_entities.csv` whose kind is not `company`. The list was built by running the split, checking every name that landed in test or validation, and every training name in a headline dropped as mixed, adding the non-companies and repeating until no new name appeared. Every other entity counts as a company.
 3. Split by company family, not by exact name. SEntFiN writes one company many ways (`ACC` and `ACC Ltd`, `Syngene` and `Syngene International`, `RIL` and `Reliance Industries`); split by exact name, 65% of test rows shared a first word with a training entity, many of them the same company spelled differently. A family is the first word of the name, so `tata motors` and `tata steel` share the family `tata`. Two lists override the first word, and the longest name in them that the entity starts with wins:
    - `configs/company_aliases.csv`: every alias gets the first word of its company's first alias (`ril` and `reliance industries` -> `reliance`, `tcs` -> `tata`);
    - the `company` rows of `configs/sentfin_entities.csv`: abbreviations whose first word differs from the full name (`pnb` -> `punjab`, `rcom` -> `reliance`, `iob` -> `indian`), found by matching short names to the initials of longer ones.
@@ -38,6 +38,8 @@ One row per (headline, entity) from `load_annotations()`, with the entity given 
 
 ## Result (snapshot of 12 Dec, seed 20261223)
 
-14,409 rows in, 12,139 kept. Test: 1,254 rows, 1,199 headlines, 260 families. Validation: 503 rows, 114 families. Training: 10,382 rows. 20% is enough: the test set is above the 1,000 rows we asked for.
+14,409 rows in, 12,366 kept. Test: 1,272 rows, 1,218 headlines, 256 families. Validation: 490 rows, 117 families. Training: 10,604 rows, 5,029 of them market-wide. 20% is enough: the test set is above the 1,000 rows we asked for.
+
+The 20% is reached before mixed headlines are dropped: the test families hold 20.6% of company rows, and after the drops the test set is 17.3% of the kept company rows. Dropped: 87 rows as repeats; 509 headlines that mix test and training families (1,256 company rows); 161 headlines that mix validation and training families (374 company rows); and 326 market-wide rows, from test and validation headlines and from the dropped mixed headlines (87 + 1,256 + 374 + 326 = 2,043 = 14,409 - 12,366). Every training name left in a dropped headline was checked and is a company.
 
 `Mecklai Financial` (60 rows) is listed as `other`, so it stays in training: every row is a dated report title ("July 1, 2014: Mecklai Financial report on Rupee"), all labelled neutral, where the firm is the author, not a company in the news.
