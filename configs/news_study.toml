@@ -1,0 +1,46 @@
+# Settings for matching news headlines to companies (src/niftylens/sentiment/matching.py).
+# The rules are in docs/news_matching.md.
+
+[news_study]
+start = 2015-01-01
+end = 2020-06-30
+category_prefixes = ["business"]
+
+# Names that start like a company alias but are another, separately listed
+# company, or a person. They use up that part of a headline and count for no one.
+blocks = [
+    "HDFC MF",
+    "HDFC Mutual Fund",
+    "HDFC mutual fund",
+    "HDFC AMC",
+    "HDFC Asset Management",
+    "ICICI Lombard",
+    "ICICI Pru",
+    "ICICI Prudential",
+    "ICICI Securities",
+    "ICICI Direct",
+    "SBI Card",
+    "SBI Cards",
+    "L&T Infotech",
+    "L&T Finance",
+    "L&T Fin",
+    "L&T Technology Services",
+    "L&T Tech",
+    "M&M Financial",
+    "M&M Finance",
+    "Mahindra & Mahindra Financial",
+    "PNB Housing",
+    "PNB MetLife",
+    "PNB Gilts",
+    "IDFC Bank",
+    "IDFC First",
+    "Zee Learn",
+    "Zee Media",
+    "Zee News",
+    "Gujarat Ambuja",
+    "Tata Steel BSL",
+    "Tata Steel Long Products",
+    "Sun Pharma Advanced",
+    "Vedanta Resources",
+    "Gail Boudreaux",
+]
