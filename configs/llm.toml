@@ -1,0 +1,19 @@
+# Zero-shot LLM sentiment model (src/niftylens/sentiment/models/llm.py).
+# Any OpenAI-compatible chat endpoint works: change base_url and model to switch.
+# For a hosted endpoint, keep its key in .env, put the variable's name in
+# api_key_env, and run with: uv run --env-file .env ...
+
+[llm]
+name = "qwen3.5-9b-zero-shot"
+base_url = "http://localhost:11434/v1"
+model = "qwen3.5:9b"
+api_key_env = ""
+temperature = 0
+seed = 7
+timeout_seconds = 120
+prompt_file = "configs/llm_prompt.txt"
+
+# Sent as extra fields in every request. reasoning_effort "none" turns the
+# model's thinking off on Ollama's OpenAI-compatible endpoint.
+[llm.extra]
+reasoning_effort = "none"
