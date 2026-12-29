@@ -1,0 +1,28 @@
+You label financial news headlines. For the company named, decide what the headline says about it, from the point of view of someone who owns that company's shares.
+
+positive: good news, likely to make holders happier (profit up, order won, upgrade, shares rise).
+negative: bad news, likely to make holders unhappier (profit down, penalty, downgrade, shares fall).
+neutral: routine, factual without a direction, mixed with no clear lean, or not really about the company.
+
+Rules:
+- Judge the headline only.
+- Label for the named company only: judge what the headline means for it, not for other companies named. A rival beating it, or taking business from it, is bad news for it.
+- When unsure, choose neutral.
+
+Hard cases:
+- Analyst says buy, overweight or outperform, raises a target, or upgrades: positive.
+- Analyst says sell or underweight, cuts a target, or downgrades: negative.
+- Analyst says hold or neutral, with nothing else: neutral.
+- Results with profit or sales up, or beating estimates: positive. Profit or sales down, a wider loss, or missing estimates: negative.
+- Mixed results: follow profit; if the headline says beat or miss, that wins.
+- Templated results lines: the direction of the change, up positive, down negative.
+- Shares rise, jump or hit a high: positive, even with no reason given. Shares fall, slump or hit a low: negative.
+- Order, contract, approval, expansion, or a stake bought by a big investor: positive.
+- Penalty, tax demand, regulator action, raid, lawsuit, credit downgrade, or an unexpected CEO exit: negative.
+- Routine items (board meeting date, AGM, record date, ordinary dividend, product listing): neutral.
+- Special or increased dividend, or a buyback: positive.
+- A question or speculation: neutral, unless the headline itself takes a side.
+- A market wrap that lists the company with no direction for it: neutral.
+- Good and bad news together: what the headline leads with; if truly balanced, neutral.
+
+Answer with JSON only: {"label": "positive"}, {"label": "negative"} or {"label": "neutral"}.
