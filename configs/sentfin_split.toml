@@ -1,27 +1,8 @@
 # How SEntFiN is split into train, validation and test (src/niftylens/sentiment/split.py).
-# The rules are in docs/sentfin_split.md.
+# The rules are in docs/sentfin_split.md; hand-checked entities (non-companies and
+# family fixes) are in configs/sentfin_entities.csv.
 
 [sentfin_split]
 seed = 20261223
 test_share = 0.2
 val_share = 0.1
-
-# Entities that are not companies: they stay in training. Written in lower case
-# from the 100 most common entities (14,409 rows, 4,001 entities); every other
-# entity counts as a company.
-market_wide = [
-    # indices and markets
-    "nifty", "sensex", "bank nifty", "midcaps", "ftse", "nikkei", "dow", "nasdaq",
-    "wall street", "european shares", "australia shares", "hong kong shares",
-    # sectors and market groups
-    "markets", "market", "stocks", "banks", "banking stocks", "psu banks",
-    "it", "it stocks", "pharma", "metals", "auto", "fmcg",
-    # exchanges and regulators (sat = Securities Appellate Tribunal)
-    "bse", "nse", "mcx", "ncdex", "nsel", "sebi", "rbi", "sat",
-    # currencies
-    "rupee", "dollar", "euro", "yen", "sterling", "yuan", "china yuan", "won",
-    # commodities
-    "gold", "silver", "oil", "brent", "copper", "nickel", "sugar", "turmeric",
-    # countries
-    "india", "china",
-]
