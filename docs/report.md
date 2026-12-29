@@ -42,7 +42,8 @@ After adjustment the price panel is 143,739 rows across 2,950 trading days,
 **Universe.** The 50 Nifty 50 constituents as of 1 January 2015, held for
 the whole run even after they leave the index. Selection uses only
 information available on that date, so the result is free of survivorship
-bias. Choosing the index on day one also needs no ranking rule to defend.
+bias; section 4 measures how much today's list would have flattered it.
+Choosing the index on day one also needs no ranking rule to defend.
 
 **Position sizing.** Capital is divided into 50 fixed slices of equal size.
 A slice is not resized when another stock enters or leaves. Equal weighting
@@ -109,6 +110,38 @@ Buy-and-hold beat the Nifty 50 TRI by 43 basis points a year. This is not
 stock-picking skill: our portfolio is equally weighted and the index is
 weighted by market capitalisation, which tilts us towards the smaller
 constituents. See limitations.
+
+### Survivorship check: today's list instead
+
+A backtest on today's Nifty 50 members uses hindsight: the list was picked
+after the fact, so it holds the companies that grew and leaves out those
+that shrank or were dropped. `scripts/survivorship.py` reruns all three
+strategies on the 50 members on 15 December 2026, with the same engine,
+costs, capital and period. 20 of today's members were not in the 2015
+list. A stock that listed later is bought the day after its first trading
+day; until then its slice waits in cash.
+
+| Strategy | CAGR, 2015 list | CAGR, today's list | Difference | Sharpe, 2015 → today | Final, 2015 → today |
+|---|---|---|---|---|---|
+| Buy and hold | +11.77% | +19.38% | +7.61 pp | 0.429 → 0.780 | Rs 3.78 cr → Rs 8.31 cr |
+| MA crossover 50/200 | +10.95% | +15.31% | +4.35 pp | 0.488 → 0.771 | Rs 3.46 cr → Rs 5.49 cr |
+| RSI 14/30/70 | +8.54% | +10.39% | +1.85 pp | 0.324 → 0.548 | Rs 2.66 cr → Rs 3.26 cr |
+
+**Hindsight more than doubles buy-and-hold's final value** and adds 7.6
+percentage points a year. On today's list, buy-and-hold would appear to
+beat the TRI by 8 points a year instead of 0.43. Every Sharpe ratio rises,
+by 0.22 to 0.35, so the flattery is not only in returns. The 2015-list rows
+reproduce the table above, so both runs use the same data.
+
+Two of today's members, Tata Consumer Products and Shriram Finance, start in
+our data only on 27 February 2020 and 20 December 2022, around when they took
+their current names. Their earlier history as Tata Global Beverages and
+Shriram Transport Finance was never downloaded, because
+`configs/symbol_changes.csv` lists neither rename, so in this comparison their
+slices wait in cash until those dates. That is 2 of 50 slices, small next to
+a 7.6-point gap, and it does not touch the 2015-list results. The other seven
+late starters (IndiGo, BSE, SBI Life, HDFC Life, Max Healthcare, Eternal and
+Jio Financial) did list after January 2015.
 
 ## 5. Sentiment: labelling agreement
 

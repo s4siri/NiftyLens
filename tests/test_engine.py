@@ -303,3 +303,73 @@ def test_universe_guard_allows_only_listed_early_endings():
     span = check_universe_dates(prices, ["AAA", "BBB"], may_end_early=["BBB"])
     assert span.columns.tolist() == ["symbol", "first_date", "last_date"]
     assert len(span) == 2
+
+
+def test_universe_guard_allows_a_late_start_only_when_asked():
+    prices = _panel(
+        [("2025-01-01", "AAA", 100, 100),
+         ("2025-01-02", "AAA", 100, 100), ("2025-01-02", "BBB", 100, 100)]
+    )
+    span = check_universe_dates(
+        prices, ["AAA", "BBB"], may_end_early=[], allow_late_start=True
+    )
+    assert span.set_index("symbol")["first_date"].to_dict() == {
+        "AAA": pd.Timestamp("2025-01-01"),
+        "BBB": pd.Timestamp("2025-01-02"),
+    }
+
+
+def test_a_late_starter_waits_in_cash_then_is_bought_the_day_after_it_lists():
+    prices = _panel(
+        [("2025-01-01", "AAA", 100, 100),
+         ("2025-01-02", "AAA", 100, 100),
+         ("2025-01-03", "AAA", 100, 100), ("2025-01-03", "BBB", 50, 50),
+         ("2025-01-04", "AAA", 100, 100), ("2025-01-04", "BBB", 40, 60)]
+    )
+    signals = _always_hold(prices)
+    signals.loc[signals["symbol"] == "AAA", "signal"] = 0
+    rate = pd.Series(0.001, index=pd.to_datetime(prices["date"].unique()))
+    config = BacktestConfig(
+        starting_capital=200000, n_slices=2, cost_multiplier=0, risk_free=rate
+    )
+    result = run_backtest(prices, signals, config)
+
+    assert result.trades[["date", "symbol", "side", "price"]].values.tolist() == [
+        [pd.Timestamp("2025-01-04"), "BBB", "buy", 40]
+    ]
+    # BBB's slice earned three days of interest while it waited:
+    # 100000 * 1.001**3 buys 2507 shares at 40, not 2500.
+    assert result.trades.iloc[0]["shares"] == 2507
+    slice_ = 100000
+    assert result.equity["equity"].tolist() == pytest.approx(
+        [
+            2 * slice_ * 1.001,
+            2 * slice_ * 1.001**2,
+            2 * slice_ * 1.001**3,
+            slice_ * 1.001**4 + (slice_ * 1.001**3 - 2507 * 40) * 1.001 + 2507 * 60,
+        ],
+        abs=0.01,
+    )
+
+
+def test_a_signal_before_a_stock_lists_waits_for_its_first_open():
+    prices = _panel(
+        [("2025-01-01", "AAA", 100, 100),
+         ("2025-01-02", "AAA", 100, 100),
+         ("2025-01-03", "AAA", 100, 100), ("2025-01-03", "BBB", 50, 55)]
+    )
+    signals = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2025-01-01", "2025-01-02"]),
+            "symbol": ["BBB", "BBB"],
+            "signal": [1, 1],
+        }
+    )
+    config = BacktestConfig(
+        starting_capital=200000, n_slices=2, cost_multiplier=0,
+        risk_free=pd.Series(dtype=float),
+    )
+    result = run_backtest(prices, signals, config)
+    assert result.trades[["date", "symbol", "price", "shares"]].values.tolist() == [
+        [pd.Timestamp("2025-01-03"), "BBB", 50, 2000]
+    ]

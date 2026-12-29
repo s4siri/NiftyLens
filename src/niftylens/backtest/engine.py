@@ -70,7 +70,10 @@ def empty_trades() -> pd.DataFrame:
 
 
 def check_universe_dates(
-    prices: pd.DataFrame, symbols: list[str], may_end_early: list[str]
+    prices: pd.DataFrame,
+    symbols: list[str],
+    may_end_early: list[str],
+    allow_late_start: bool = False,
 ) -> pd.DataFrame:
     """Check every symbol's price series starts and ends when it should.
 
@@ -84,6 +87,10 @@ def check_universe_dates(
       - a symbol's series ends before the last trading day and the symbol is
         not in `may_end_early`. Watch VEDL: symbol_changes.csv marks its old
         symbol as unconfirmed.
+
+    allow_late_start=True skips the second guard. Only for universes picked
+    after the start date, such as today's list in scripts/survivorship.py,
+    where a stock listed later really did start late.
     """
     first_day = prices["date"].min()
     last_day = prices["date"].max()
@@ -96,7 +103,7 @@ def check_universe_dates(
     span = span.loc[list(symbols)].reset_index()
 
     late = span.loc[span["first_date"] > first_day, "symbol"].tolist()
-    if late:
+    if late and not allow_late_start:
         raise ValueError(
             f"these symbols do not trade on {first_day.date()}, the first day: "
             f"{sorted(late)}. They were in the index that day, so this is a "
